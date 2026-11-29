@@ -1,10 +1,21 @@
 # FloraFauna
 
-A Fabric and NeoForge mod for Minecraft 26.1 and 26.3. Players can bond with a symbiote, recover gear from a husk, grow a living storage network and transport bonded mobs. Hammer mining and Frenchie companions are available as separate mods.
+**Find a strange bloom. Bond with what lives inside it. Grow a base around your new abilities.** FloraFauna adds a survival progression built around a living symbiote, recoverable gear, and organic automation.
 
-Coding agents share the repository's worktree, implementation and testing instructions. If you start a coordinator in the parent workspace, point its workspace instructions to `florafauna/AGENTS.md`. [Shared agent guide](AGENTS.md)
+- **Earn powers by playing.** Your symbiote adapts as you explore. Sprint, jump across biomes, and survive falls to unlock bursts of speed, higher jumps, a dash, and fall protection.
+- **Get your gear back after death.** Follow the locator to your Restoration Husk to recover your inventory and reactivate your bond.
+- **Grow a storage network.** Route dropped items into linked storage and mine into living pods that can feed hoppers.
+- **Move mobs through your base.** Send bonded animals between paired stations and use selective barriers to keep the right mobs in each pen.
+
+## Start your first bond
+
+Find a Resonant Bloom in a plains or forest biome. Break it, eat one pollen, and use the other with an oak plank and white wool to craft a Cocoon Chamber. Choose **Bind** at the chamber. [Symbiote progression guide](src/main/java/net/j40climb/florafauna/common/symbiote/README.md)
+
+**Minecraft Java 26.1 and 26.3** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
 
 ## Development Setup
+
+Coding agents share the repository's worktree, implementation and testing instructions. If you start a coordinator in the parent workspace, point its workspace instructions to `florafauna/AGENTS.md`. [Shared agent guide](AGENTS.md)
 
 ### Prerequisites
 
