@@ -15,7 +15,14 @@ Find a Resonant Bloom in a plains or forest biome. Break it, eat one pollen, and
 
 ## Development Setup
 
-Coding agents share the repository's worktree, implementation and testing instructions. If you start a coordinator in the parent workspace, point its workspace instructions to `florafauna/AGENTS.md`. [Shared agent guide](AGENTS.md)
+Read the [FloraFauna agent guide](AGENTS.md) in the active checkout. It covers registry ownership, cross-loader source layout, and the development and test workflow. For shared skill installation, see the [Minecraft workspace setup](https://github.com/jeremyepling/minecraft-workspace/blob/main/README.md).
+
+### Agent skills for FloraFauna
+
+- Use [minecraft-content-registration](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-content-registration/SKILL.md) to add or diagnose a block, item, or entity, including generated and authored resources on both loaders.
+- Use [minecraft-item-custody](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-item-custody/SKILL.md) for ownership, stack data, and recovery rules such as the husk inventory recovery path.
+- Use [minecraft-mod-compatibility](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-mod-compatibility/SKILL.md) for Hammer or Frenchies integration and [minecraft-mod-playtest](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-mod-playtest/SKILL.md) to verify gameplay. Use [minecraft-scenario-authoring](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-scenario-authoring/SKILL.md) when the regression needs a repeatable fixture.
+- Use [minecraft-version-parity](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-version-parity/SKILL.md) to compare or port target behavior and [minecraft-release-maintenance](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-release-maintenance/SKILL.md) for release checks and version coverage.
 
 ### Prerequisites
 
