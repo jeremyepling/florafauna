@@ -13,6 +13,6 @@ permissions:
 
 jobs:
   publish:
-    uses: jeremyepling/minecraft-workspace/.github/workflows/prerelease.yml@4968d29c54952b7cf7a3cdc9ae55a7ea27aef5cc
+    uses: jeremyepling/minecraft-workspace/.github/workflows/prerelease.yml@1b8576868ec11aedd06df143a5afbd9c98b3a7b1
     with:
       version: ${{ inputs.version }}
