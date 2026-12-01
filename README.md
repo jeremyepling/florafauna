@@ -52,7 +52,7 @@ foreach ($target in '26.1-neoforge', '26.3-neoforge', '26.1-fabric', '26.3-fabri
 }
 ```
 
-For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-fabric:runGameTestServer` to check the saved barrier pen on Fabric. Ready PRs and release builds run the full headless checks and upload one JAR per Minecraft version and loader. Draft PRs run `check` on all four targets.
+For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-fabric:runGameTestServer` to check the saved barrier pen on Fabric. GitHub Actions builds and uploads one jar per target on pushes and pull requests. Ready-for-review and manual builds also run the headless GameTests and client startup checks.
 
 ### Play with the Hammer and Frenchies
 
