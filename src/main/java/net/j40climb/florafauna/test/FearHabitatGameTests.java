@@ -38,6 +38,8 @@ import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerTest;
 
 final class FearHabitatGameTests {
     private static final BlockPos BLAZE_PEN = new BlockPos(3, 1, 12);
+    private static final BlockPos CAT_PEN = new BlockPos(3, 1, 6);
+    private static final BlockPos CREEPER_PEN = new BlockPos(3, 1, 12);
 
     static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
         registerStructureTest(event, env, "fear_habitat_uninterrupted_rest", DevPlot.CREEPER_FEAR.structure(),
@@ -85,8 +87,19 @@ final class FearHabitatGameTests {
     }
 
     private static void overstress(GameTestHelper helper) {
-        var cat = helper.spawnWithNoFreeWill(EntityType.CAT, 3, 1, 6);
-        var creeper = helper.spawnWithNoFreeWill(EntityType.CREEPER, 3, 1, 12);
+        // Fear detection can see cats and ocelots in neighboring GameTests through the plot's mob barriers.
+        // Close the sides and roof around both pens, leaving sight between the test cat and creeper.
+        BlockPos nearCorner = CAT_PEN.offset(-1, 0, -1);
+        BlockPos farCorner = CREEPER_PEN.offset(1, 2, 1);
+        for (BlockPos pos : BlockPos.betweenClosed(nearCorner, farCorner)) {
+            if (pos.getY() == farCorner.getY() || pos.getX() != CAT_PEN.getX()
+                    || pos.getZ() == nearCorner.getZ() || pos.getZ() == farCorner.getZ()) {
+                helper.setBlock(pos, Blocks.STONE);
+            }
+        }
+
+        var cat = helper.spawnWithNoFreeWill(EntityType.CAT, CAT_PEN);
+        var creeper = helper.spawnWithNoFreeWill(EntityType.CREEPER, CREEPER_PEN);
         bond(helper, creeper);
         // Resume an occupied pen at the end of its last safe cooldown.
         int priorLeaks = Config.maxLeaksBeforeOverstress - 1;
@@ -100,7 +113,7 @@ final class FearHabitatGameTests {
                         "Removing the cat did not stop panic"))
                 .thenExecute(() -> {
                     helper.assertTrue(FearHelper.getLeakCount(creeper) == priorLeaks, "Brief relief erased earlier leaks");
-                    helper.spawnWithNoFreeWill(EntityType.CAT, 3, 1, 6);
+                    helper.spawnWithNoFreeWill(EntityType.CAT, CAT_PEN);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(creeper.isIgnited() && FearHelper.getFearState(creeper) == FearState.OVERSTRESS,
                         "Repeated fear without a full rest did not trigger overstress"))
