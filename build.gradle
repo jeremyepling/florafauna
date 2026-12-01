@@ -148,6 +148,8 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             gameDirectory = new File(runRoot, "gameTestServer-${wt}")
+            programArguments.addAll '--report', 'gametest.xml'
+            systemProperty 'florafauna.gameTestXmlReport', 'true'
             systemProperty 'neoforge.enabledGameTestNamespaces', ([project.mod_id] + companionNames).join(',')
             def selector = providers.gradleProperty('gameTestFilter').orNull
             if (selector != null) {

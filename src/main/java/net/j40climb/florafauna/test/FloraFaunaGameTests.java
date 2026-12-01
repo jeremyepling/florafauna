@@ -119,9 +119,11 @@ public class FloraFaunaGameTests {
     private static final Identifier EMPTY_STRUCTURE = Identifier.withDefaultNamespace("empty");
 
     private static void registerTests(RegisterGameTestsEvent event) {
-        // Fabric installs its XML reporter; retain it so headless results are machine-readable.
+        // Keep the loader's XML reporter for dedicated GameTest runs.
         //? if neoforge {
-        GlobalTestReporter.replaceWith(new ColoredTestReporter());
+        if (!Boolean.getBoolean("florafauna.gameTestXmlReport")) {
+            GlobalTestReporter.replaceWith(new ColoredTestReporter());
+        }
         //?}
 
         // Register a minimal test environment

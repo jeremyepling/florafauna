@@ -216,6 +216,10 @@ From the main checkout, use PowerShell 7 to build and test the slots currently a
 
 Logs are written under each slot's `.tmp/worktree-tests`. When ready to publish a committed feature, run `.\scripts\merge.ps1` manually from its worktree. It updates and pushes `main` via the checkout that owns it, removes the merged feature branches and leaves the worker detached. If the remote feature has additional commits, it keeps both feature branches. For merge conflicts, resolve and commit in the main checkout, then rerun the helper from the feature worktree.
 
+### Publishing
+
+Set the registry project IDs in [`.github/mod-publishing.json`](.github/mod-publishing.json) after registering each project. Use separate Modrinth projects for testing and production. Add the release notes to [CHANGELOG.md](CHANGELOG.md) and follow the [shared publishing setup](https://github.com/jeremyepling/minecraft-workspace/blob/feature/mod-ci/ci/README.md). Add Hammer and Frenchies as optional dependencies after their production projects have registry IDs. For a prerelease tested with those companions, use a base version above `0.0.2` so the companions accept the standalone core.
+
 ## Project Structure
 
 Shared gameplay, models, registry definitions and creative contents live in `src/main/java`, in the `net.j40climb.florafauna` package. Loader entrypoints, setup and native platform adapters live in `src/fabric/java` and `src/neoforge/java`. Stonecutter selects the `fabric` and `neoforge` conditionals and applies shared Minecraft API replacements from `gradle/version-compat.gradle`. Target-specific APIs and resources live under `versions/<target>/target`. See [AGENTS.md](AGENTS.md#implement-a-feature) for implementation conventions.
