@@ -2,7 +2,7 @@
 
 When this checkout is part of Jeremy's local Minecraft workspace, also read `C:\code\minecraft\AGENTS.md` for shared worktree, testing and publishing rules.
 
-Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 26.1 and 26.3 with Fabric, NeoForge and Java 25. Keep the editing target on 26.1 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#play-with-the-hammer-and-frenchies)
+Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 26.1, 26.1.2 and 26.3 with Fabric, NeoForge and Java 25. Keep the editing target on 26.1 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#play-with-the-hammer-and-frenchies)
 
 ## Coordinate work across agents
 
@@ -41,7 +41,7 @@ Use PowerShell 7 and the checkout's Gradle wrapper on Windows. During iteration,
 
 For a change spanning repositories, use `-PdevMods=all` with the chosen target's `runGameTestServer` task. Exercise the saved world and player through `.\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all`. See the [local checkout and version setup](README.md#play-with-the-hammer-and-frenchies).
 
-At the end of a substantial or cross-feature change, the coordinator runs the [four-target headless checks](README.md#build--run) on the combined revision, or uses the equivalent CI result. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
+At the end of a substantial or cross-feature change, the coordinator runs the [headless checks for all targets](README.md#build--run) on the combined revision, or uses the equivalent CI result. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
 
 GitHub Actions runs compile and unit checks for draft PRs. Ready-for-review PRs (including later pushes to them), pushes to main or numbered version branches, tags, and manual Build workflow runs get data generation, packaging and the full headless suite. Keep an active iteration local or in a draft PR. Ordinary feature branch pushes without a PR use the local results.
 
