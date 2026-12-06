@@ -8,7 +8,9 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
+//? if >1.21.1 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -25,9 +27,19 @@ public final class LocatorWaypoints {
     private static final float NEAR_DISTANCE = 50.0f;
     private static final float FAR_DISTANCE = 200.0f;
 
-    private static final Identifier LOCATOR_BAR_ARROW_UP = Identifier.withDefaultNamespace("hud/locator_bar_arrow_up");
+    private static final Identifier LOCATOR_BAR_ARROW_UP =
+//? if >1.21.1 {
+            Identifier.withDefaultNamespace("hud/locator_bar_arrow_up");
+//?} else {
+/*            Identifier.fromNamespaceAndPath("florafauna", "hud/locator_bar_arrow_up");
+*///?}
 
-    private static final Identifier LOCATOR_BAR_ARROW_DOWN = Identifier.withDefaultNamespace("hud/locator_bar_arrow_down");
+    private static final Identifier LOCATOR_BAR_ARROW_DOWN =
+//? if >1.21.1 {
+            Identifier.withDefaultNamespace("hud/locator_bar_arrow_down");
+//?} else {
+/*            Identifier.fromNamespaceAndPath("florafauna", "hud/locator_bar_arrow_down");
+*///?}
 
     private static final Identifier ANCHOR_SPRITE_NEAR = Identifier.fromNamespaceAndPath("florafauna", "hud/locator_bar_dot/anchor_near");
     private static final Identifier ANCHOR_SPRITE_MID = Identifier.fromNamespaceAndPath("florafauna", "hud/locator_bar_dot/anchor_mid");
@@ -95,6 +107,7 @@ public final class LocatorWaypoints {
         int x = halfWidth + xOffset;
         int y = barTop - 2;
         // Use Xaero's own nine-pixel death waypoint glyph, including its one-pixel shadow.
+//? if >1.21.1 {
         if (Minecraft.getInstance().getResourceManager().getResource(XAERO_GUI).isPresent()) {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, XAERO_GUI, x + 1, y + 1, 0, 78,
                     SKULL_SIZE, SKULL_SIZE, 9, 9, 256, 256, 0xFF3E3E3E);
@@ -104,6 +117,16 @@ public final class LocatorWaypoints {
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SKELETON_TEXTURE, x, y, 8, 8,
                     SKULL_SIZE, SKULL_SIZE, 8, 8, 64, 32);
         }
+//?} else {
+/*        if (Minecraft.getInstance().getResourceManager().getResource(XAERO_GUI).isPresent()) {
+            guiGraphics.setColor(0.24F, 0.24F, 0.24F, 1F);
+            guiGraphics.blit(XAERO_GUI, x + 1, y + 1, 0, 78, SKULL_SIZE, SKULL_SIZE, 256, 256);
+            guiGraphics.setColor(1F, 1F, 1F, 1F);
+            guiGraphics.blit(XAERO_GUI, x, y, 0, 78, SKULL_SIZE, SKULL_SIZE, 256, 256);
+        } else {
+            guiGraphics.blit(SKELETON_TEXTURE, x, y, SKULL_SIZE, SKULL_SIZE, 8, 8, 8, 8, 64, 32);
+        }
+*///?}
 
         // Render up/down arrows if husk is above or below player
         double heightDiff = huskVec.y - playerPos.y;
@@ -114,11 +137,19 @@ public final class LocatorWaypoints {
 
         // If significantly above (more than 30 degrees), show up arrow
         if (pitchToHusk > 30) {
+//? if >1.21.1 {
             guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCATOR_BAR_ARROW_UP, halfWidth + xOffset + 1, barTop - 6, 7, 5);
+//?} else {
+/*            guiGraphics.blitSprite(LOCATOR_BAR_ARROW_UP, halfWidth + xOffset + 1, barTop - 6, 7, 5);
+*///?}
         }
         // If significantly below, show down arrow
         else if (pitchToHusk < -30) {
+//? if >1.21.1 {
             guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCATOR_BAR_ARROW_DOWN, halfWidth + xOffset + 1, barTop + 6, 7, 5);
+//?} else {
+/*            guiGraphics.blitSprite(LOCATOR_BAR_ARROW_DOWN, halfWidth + xOffset + 1, barTop + 6, 7, 5);
+*///?}
         }
     }
 
@@ -194,7 +225,13 @@ public final class LocatorWaypoints {
 
         // Render the anchor sprite with fill state color
         int yOffset = -2 + (9 - spriteSize) / 2;
+//? if >1.21.1 {
         guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, halfWidth + xOffset, barTop + yOffset, spriteSize, spriteSize, color);
+//?} else {
+/*        guiGraphics.setColor(((color >> 16) & 255) / 255F, ((color >> 8) & 255) / 255F, (color & 255) / 255F, 1F);
+        guiGraphics.blitSprite(sprite, halfWidth + xOffset, barTop + yOffset, spriteSize, spriteSize);
+        guiGraphics.setColor(1F, 1F, 1F, 1F);
+*///?}
 
         // Render up/down arrows if anchor is above or below player
         double heightDiff = anchorVec.y - playerPos.y;
@@ -205,11 +242,19 @@ public final class LocatorWaypoints {
 
         // If significantly above (more than 30 degrees), show up arrow
         if (pitchToAnchor > 30) {
+//? if >1.21.1 {
             guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCATOR_BAR_ARROW_UP, halfWidth + xOffset + 1, barTop - 6, 7, 5);
+//?} else {
+/*            guiGraphics.blitSprite(LOCATOR_BAR_ARROW_UP, halfWidth + xOffset + 1, barTop - 6, 7, 5);
+*///?}
         }
         // If significantly below, show down arrow
         else if (pitchToAnchor < -30) {
+//? if >1.21.1 {
             guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOCATOR_BAR_ARROW_DOWN, halfWidth + xOffset + 1, barTop + 6, 7, 5);
+//?} else {
+/*            guiGraphics.blitSprite(LOCATOR_BAR_ARROW_DOWN, halfWidth + xOffset + 1, barTop + 6, 7, 5);
+*///?}
         }
     }
 

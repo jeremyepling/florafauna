@@ -1,3 +1,4 @@
+//? if >1.21.1 {
 package net.j40climb.florafauna.test.fabric;
 
 import java.util.function.Consumer;
@@ -48,3 +49,5 @@ public final class RegisterGameTestsEvent {
                 new TestData<>(definition.environment(), structure, definition.maxTicks(), definition.setupTicks(), definition.required())));
     }
 }
+
+//?}

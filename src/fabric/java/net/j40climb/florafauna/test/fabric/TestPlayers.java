@@ -19,7 +19,11 @@ public final class TestPlayers {
         var player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
         player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player, cookie) {
             @Override public void send(Packet<?> packet) {}
+//? if >1.21.1 {
             @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {}
+//?} else {
+/*            @Override public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {}
+*///?}
         };
         return player;
     }

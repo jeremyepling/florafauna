@@ -3,7 +3,9 @@ package net.j40climb.florafauna.client.gui;
 import net.j40climb.florafauna.FloraFauna;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+//? if >1.21.1 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -105,7 +107,11 @@ public abstract class BaseScreen extends Screen {
         super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
 
         // 2. Render the GUI texture
+//? if >1.21.1 {
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, guiTexture, leftPos, topPos, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, 256, 256);
+//?} else {
+/*        guiGraphics.blit(guiTexture, leftPos, topPos, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, 256, 256);
+*///?}
     }
 
     @Override

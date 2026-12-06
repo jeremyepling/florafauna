@@ -37,6 +37,15 @@ public class ResonantBloomBlock extends BushBlock {
     }
     *///?}
 
+    //? if <=1.21.1 {
+    /*private static final com.mojang.serialization.MapCodec<ResonantBloomBlock> CODEC = simpleCodec(ResonantBloomBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<ResonantBloomBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+
     private static void releaseSpores(ServerLevel level, ServerPlayer player, BlockPos pos) {
         level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
                 pos.getX() + 0.5, pos.getY() + 0.55, pos.getZ() + 0.5,

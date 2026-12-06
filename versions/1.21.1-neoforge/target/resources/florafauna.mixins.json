@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "net.j40climb.florafauna.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "mixins": [
+    "symbiote.AttributeInstanceMixin",
+    "symbiote.LivingEntityJumpMixin",
+    "symbiote.PlayerListAdaptationMixin",
+    "symbiote.ServerPlayerAdaptationMixin",
+    "noclip.PlayerNoClipMixin",
+    "noclip.ServerGamePacketListenerImplMixin"
+  ],
+  "client": [
+    "GuiMixin",
+    "legacy.SlimeRendererMixin",
+    "legacy.SpiderPoseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

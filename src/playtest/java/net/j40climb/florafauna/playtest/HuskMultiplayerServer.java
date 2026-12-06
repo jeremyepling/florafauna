@@ -101,7 +101,11 @@ public final class HuskMultiplayerServer {
         }
         ServerPlayer owner = server.getPlayerList().getPlayerByName("FFOwner");
         ServerPlayer visitor = server.getPlayerList().getPlayerByName("FFVisitor");
+//? if >1.21.1 {
         if (owner == null || visitor == null || !owner.connection.hasClientLoaded() || !visitor.connection.hasClientLoaded()) return;
+//?} else {
+/*        if (owner == null || visitor == null || !owner.connection.isAcceptingMessages() || !visitor.connection.isAcceptingMessages()) return;
+*///?}
         if (pendingClick != null) {
             if (!sawClick) return;
             pendingClick = null;

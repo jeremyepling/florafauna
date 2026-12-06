@@ -9,7 +9,9 @@ import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+//? if >1.21.1 {
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+//?}
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.j40climb.florafauna.FloraFauna;
 import net.j40climb.florafauna.common.FloraFaunaCommands;
@@ -76,8 +78,12 @@ public final class FloraFaunaSetup {
             FloraFaunaCommands.register(dispatcher);
             DevPlotCommands.register(dispatcher);
         });
+//? if >1.21.1 {
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(
                 Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, "symbiote_dialogue"), new SymbioteDialogueLoader());
+//?} else {
+/*        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new SymbioteDialogueLoader());
+*///?}
     }
 
     private static void registerNetworking() {

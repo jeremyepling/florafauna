@@ -3,7 +3,9 @@ package net.j40climb.florafauna.setup;
 import com.google.common.reflect.TypeToken;
 import net.minecraft.client.renderer.entity.SpiderRenderer;
 import net.minecraft.world.entity.monster.spider.Spider;
+//? if >1.21.1 {
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
+//?}
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.j40climb.florafauna.FloraFauna;
@@ -25,7 +27,9 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.GuiLayer;
+//? if >1.21.1 {
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+//?}
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.util.Lazy;
 
@@ -38,8 +42,12 @@ public class ClientSetup {
 
     // ==================== KEY MAPPINGS ====================
 
+//? if >1.21.1 {
     public static final KeyMapping.Category KEY_CATEGORY = new KeyMapping.Category(
             Identifier.fromNamespaceAndPath("florafauna", "key-category"));
+//?} else {
+/*    public static final String KEY_CATEGORY = "key.category.florafauna.key-category";
+*///?}
 
     public static final Lazy<KeyMapping> DASH_KEY = Lazy.of(() -> new KeyMapping(
             "key.florafauna.dash",
@@ -83,11 +91,19 @@ public class ClientSetup {
     public static void init(IEventBus modEventBus) {
         modEventBus.addListener(ClientSetup::registerLayers);
         modEventBus.addListener(ClientSetup::registerRenderers);
+//? if >1.21.1 {
         modEventBus.addListener(SlimeSplitLayer::addLayer);
+//?}
+//? if >1.21.1 {
         modEventBus.addListener(SlimeSplitLayer::registerState);
+//?}
+//? if >1.21.1 {
         modEventBus.addListener(ClientSetup::registerSilkPose);
+//?}
         modEventBus.addListener(ClientSetup::registerScreens);
+//? if >1.21.1 {
         modEventBus.addListener(ClientSetup::registerPayloads);
+//?}
         modEventBus.addListener(ClientSetup::registerKeyBindings);
         modEventBus.addListener(ClientSetup::registerGuiLayers);
         modEventBus.addListener(DebugOverlay::receiveHammerDiagnostics);
@@ -100,20 +116,29 @@ public class ClientSetup {
 
     // ==================== EVENT HANDLERS ====================
 
+//? if >1.21.1 {
     private static void registerSilkPose(RegisterRenderStateModifiersEvent event) {
         event.registerEntityModifier(new TypeToken<SpiderRenderer<Spider>>() {}, (spider, state) -> {
             if (net.j40climb.florafauna.platform.AttachmentAccess.has(spider, FloraFaunaRegistry.SILK_HANGING) && net.j40climb.florafauna.platform.AttachmentAccess.get(spider, FloraFaunaRegistry.SILK_HANGING)) state.isUpsideDown = true;
         });
     }
+//?}
 
+//? if >1.21.1 {
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(OpenCocoonScreenPayload.TYPE, (data, context) ->
                 Minecraft.getInstance().setScreen(new CocoonChamberScreen(data.chamberPos())));
     }
+//?}
 
     /**
      * Client setup: register entity renderers.
      */
+    //? if <=1.21.1 {
+    /*static void openCocoon(OpenCocoonScreenPayload data) {
+        Minecraft.getInstance().setScreen(new CocoonChamberScreen(data.chamberPos()));
+    }
+    *///?}
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(FloraFaunaRegistry.GECKO.get(), GeckoRenderer::new);
         event.registerEntityRenderer(FloraFaunaRegistry.LIZARD.get(), LizardRenderer::new);
@@ -130,7 +155,9 @@ public class ClientSetup {
      * Register key bindings.
      */
     private static void registerKeyBindings(RegisterKeyMappingsEvent event) {
+//? if >1.21.1 {
         event.registerCategory(KEY_CATEGORY);
+//?}
 
         event.register(DASH_KEY.get());
         event.register(MOB_BARRIER_CONFIG_KEY.get());

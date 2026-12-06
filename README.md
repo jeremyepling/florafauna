@@ -11,7 +11,7 @@
 
 Find a Resonant Bloom in a plains or forest biome. Break it, eat one pollen, and use the other with an oak plank and white wool to craft a Cocoon Chamber. Choose **Bind** at the chamber. [Symbiote progression guide](src/main/java/net/j40climb/florafauna/common/symbiote/README.md)
 
-**Minecraft Java 26.1, 26.1.2 and 26.3** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
+**Minecraft Java 1.21.1, 26.1, 26.1.2 and 26.3** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
 
 ## Development Setup
 
@@ -26,13 +26,13 @@ Read the [FloraFauna agent guide](AGENTS.md) in the active checkout. It covers r
 
 ### Prerequisites
 
-- Java 25
+- Java 25 for the build and 26.x, plus a Java 21 toolchain for 1.21.1
 - Git
 - PowerShell 7 for the Windows worktree and playtest scripts
 
 ### Build & Run
 
-Maintain Minecraft 26.1, 26.1.2 and 26.3 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all targets before merging. Stonecutter defaults to editing 26.1 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. All targets use Java 25; Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
+Maintain Minecraft 1.21.1, 26.1, 26.1.2 and 26.3 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all targets before merging. Stonecutter defaults to editing 26.1 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. The 1.21.1 targets use Java 21 and the 26.x targets use Java 25. Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
 
 To build one JAR, generate that target's data first, then package it in a second invocation.
 

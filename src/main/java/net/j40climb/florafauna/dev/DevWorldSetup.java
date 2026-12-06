@@ -5,7 +5,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+//? if >1.21.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.level.gamerules.GameRules;
 //? if neoforge {
 import net.neoforged.bus.api.SubscribeEvent;
@@ -52,6 +54,7 @@ public class DevWorldSetup {
     }
 
     private static void setupDevWorld(ServerPlayer player) {
+//? if >1.21.1 {
         ServerLevel serverLevel = player.level();
         MinecraftServer server = serverLevel.getServer();
         var rules = serverLevel.getGameRules();
@@ -62,6 +65,17 @@ public class DevWorldSetup {
         serverLevel.dimensionType().defaultClock().ifPresent(clock ->
                 server.clockManager().moveToTimeMarker(clock, ClockTimeMarkers.DAY));
         server.setWeatherParameters(ServerLevel.RAIN_DELAY.sample(serverLevel.getRandom()), 0, false, false);
+//?} else {
+/*        ServerLevel serverLevel = player.serverLevel();
+        MinecraftServer server = serverLevel.getServer();
+        var rules = serverLevel.getGameRules();
+        rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, server);
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
+        player.awardRecipes(server.getRecipeManager().getRecipes());
+        serverLevel.setDayTime(1000L);
+        serverLevel.setWeatherParameters(ServerLevel.RAIN_DELAY.sample(serverLevel.getRandom()), 0, false, false);
+*///?}
         server.setDifficulty(Difficulty.EASY, true);
     }
 }
