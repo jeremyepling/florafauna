@@ -12,9 +12,7 @@ import net.j40climb.florafauna.common.mobsymbiote.fear.FearState;
 import net.j40climb.florafauna.dev.DevPlot;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
 //?} else {
@@ -29,38 +27,32 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.shapes.CollisionContext;
-//? if neoforge {
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-//?} else {
-/*import net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent;
-*///?}
 
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerStructureTest;
 
 /** Integration checks against the same saved structures used by the walkthrough. */
 final class WalkthroughGameTests {
-    static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerStructureTest(event, env, "creeper_pen_gunpowder", DevPlot.CREEPER_FEAR.structure(), 800, helper -> {
+    static void register(GameTestRegistrar tests) {
+        tests.structure("creeper_pen_gunpowder", DevPlot.CREEPER_FEAR.structure(), 800, helper -> {
             helper.spawnWithNoFreeWill(EntityType.CAT, 3, 1, 6);
             var creeper = helper.spawnWithNoFreeWill(EntityType.CREEPER, 3, 1, 12);
             checkFearCycle(helper, creeper, Items.GUNPOWDER, Config.gunpowderDropMin, Config.gunpowderDropMax);
         });
-        registerStructureTest(event, env, "blaze_pen_rods", DevPlot.BLAZE_FEAR.structure(), 800, helper -> {
+        tests.structure("blaze_pen_rods", DevPlot.BLAZE_FEAR.structure(), 800, helper -> {
             var blaze = helper.spawnWithNoFreeWill(EntityType.BLAZE, 2, 1, 5);
             checkFearCycle(helper, blaze, Items.BLAZE_ROD, Config.blazeRodDropMin, Config.blazeRodDropMax);
         });
-        registerStructureTest(event, env, "enderman_pen_pearls", DevPlot.ENDERMAN_FEAR.structure(), 800, helper -> {
+        tests.structure("enderman_pen_pearls", DevPlot.ENDERMAN_FEAR.structure(), 800, helper -> {
             helper.assertBlockPresent(Blocks.POLISHED_DIORITE, 1, 1, 4);
             var enderman = helper.spawnWithNoFreeWill(EntityType.ENDERMAN, 2, 1, 5);
             checkFearCycle(helper, enderman, Items.ENDER_PEARL, Config.enderPearlDropMin, Config.enderPearlDropMax);
         });
-        registerStructureTest(event, env, "saved_barrier_pen_filters", DevPlot.BARRIER_PENS.structure(), 80,
+        tests.structure("saved_barrier_pen_filters", DevPlot.BARRIER_PENS.structure(), 80,
                 WalkthroughGameTests::checkBarrierPens);
-        registerStructureTest(event, env, "anchor_bench_hopper_payout", DevPlot.ANCHOR_BENCH.structure(), 150,
+        tests.structure("anchor_bench_hopper_payout", DevPlot.ANCHOR_BENCH.structure(), 150,
                 WalkthroughGameTests::checkHopperPayout);
-        registerStructureTest(event, env, "intake_retries_full_chest", DevPlot.ITEM_INPUT.structure(), 800,
+        tests.structure("intake_retries_full_chest", DevPlot.ITEM_INPUT.structure(), 800,
                 WalkthroughGameTests::checkFullChestRetry);
-        registerStructureTest(event, env, "iron_garden_cycle", DevPlot.IRON_GARDEN.structure(), 10000,
+        tests.structure("iron_garden_cycle", DevPlot.IRON_GARDEN.structure(), 10000,
                 IronGardenGameTest::run);
     }
 

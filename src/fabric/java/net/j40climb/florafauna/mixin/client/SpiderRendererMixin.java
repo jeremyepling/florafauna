@@ -1,3 +1,4 @@
+//? if >1.21.1 {
 package net.j40climb.florafauna.mixin.client;
 
 import net.j40climb.florafauna.platform.AttachmentAccess;
@@ -18,3 +19,4 @@ abstract class SpiderRendererMixin {
                 AttachmentAccess.get(spider, FloraFaunaRegistry.SILK_HANGING)) state.isUpsideDown = true;
     }
 }
+//?}

@@ -21,6 +21,8 @@ public final class FloraFauna implements ModInitializer {
         WoodStripping.init();
         FloraFaunaSetup.init();
         FabricGameplayEvents.register();
+        //? if >1.21.1 {
         if (System.getProperty("fabric-api.gametest") != null) FloraFaunaGameTests.registerFabric();
+        //?}
     }
 }

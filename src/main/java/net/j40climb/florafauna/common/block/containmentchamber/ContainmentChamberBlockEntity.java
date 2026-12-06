@@ -122,11 +122,13 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
         Containers.dropContents(this.level, this.worldPosition, inventory);
     }
 
+//? if >1.21.1 {
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         drops();
         super.preRemoveSideEffects(pos, state);
     }
+//?}
 
     @Override
     protected void saveAdditional(ValueOutput output) {

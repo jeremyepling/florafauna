@@ -45,16 +45,27 @@ public record SymbioteData(boolean bonded, long bondTime, int tier, boolean dash
     /**
      * StreamCodec for network synchronization (client-server sync).
      */
-    public static final StreamCodec<ByteBuf, SymbioteData> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, SymbioteData::bonded,
-            ByteBufCodecs.VAR_LONG, SymbioteData::bondTime,
-            ByteBufCodecs.INT, SymbioteData::tier,
-            ByteBufCodecs.BOOL, SymbioteData::dash,
-            ByteBufCodecs.BOOL, SymbioteData::featherFalling,
-            SPEED_LEVEL_STREAM_CODEC, SymbioteData::speedLevel,
-            ByteBufCodecs.INT, SymbioteData::jumpBoost,
-            SymbioteData::new
-    );
+    public static final StreamCodec<ByteBuf, SymbioteData> STREAM_CODEC = new StreamCodec<>() {
+        @Override public SymbioteData decode(ByteBuf buffer) {
+            return new SymbioteData(ByteBufCodecs.BOOL.decode(buffer),
+                    ByteBufCodecs.VAR_LONG.decode(buffer),
+                    ByteBufCodecs.INT.decode(buffer),
+                    ByteBufCodecs.BOOL.decode(buffer),
+                    ByteBufCodecs.BOOL.decode(buffer),
+                    SPEED_LEVEL_STREAM_CODEC.decode(buffer),
+                    ByteBufCodecs.INT.decode(buffer));
+        }
+
+        @Override public void encode(ByteBuf buffer, SymbioteData value) {
+            ByteBufCodecs.BOOL.encode(buffer, value.bonded());
+            ByteBufCodecs.VAR_LONG.encode(buffer, value.bondTime());
+            ByteBufCodecs.INT.encode(buffer, value.tier());
+            ByteBufCodecs.BOOL.encode(buffer, value.dash());
+            ByteBufCodecs.BOOL.encode(buffer, value.featherFalling());
+            SPEED_LEVEL_STREAM_CODEC.encode(buffer, value.speedLevel());
+            ByteBufCodecs.INT.encode(buffer, value.jumpBoost());
+        }
+    };
 
     public boolean speed() {
         return speedLevel > 0;

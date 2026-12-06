@@ -71,7 +71,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.SpawnEggItem;
+//? if >1.21.1 {
 import net.minecraft.world.item.component.Consumable;
+//?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -307,6 +309,7 @@ public class FloraFaunaRegistry {
             DormantSymbioteItem::new);
 
     public static final Supplier<Item> SYMBIOTIC_POLLEN = ITEMS.registerItem("symbiotic_pollen", properties ->
+//? if >1.21.1 {
             new SymbioticPollenItem(properties.component(net.minecraft.core.component.DataComponents.CONSUMABLE,
                     Consumable.builder()
                             .consumeSeconds(1.2f)
@@ -315,15 +318,31 @@ public class FloraFaunaRegistry {
                             .hasConsumeParticles(true)
                             .build()
             )));
+//?} else {
+/*            new SymbioticPollenItem(properties.food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(0).saturationModifier(0).alwaysEdible().build())));
+*///?}
 
     public static final Supplier<Item> MOB_SYMBIOTE = ITEMS.registerItem("mob_symbiote",
             MobSymbioteItem::new);
 
     // Spawn Eggs (entities must be declared before these)
     public static final Supplier<Item> GECKO_SPAWN_EGG = ITEMS.registerItem("gecko_spawn_egg", properties ->
+            //? if >1.21.1 {
             new SpawnEggItem(properties.spawnEgg(GECKO.get())));
+            //?} else if neoforge {
+            /*new net.neoforged.neoforge.common.DeferredSpawnEggItem(GECKO, 0xFFFFFF, 0xFFFFFF, properties));
+            *///?} else {
+            /*new SpawnEggItem(GECKO.get(), 0xFFFFFF, 0xFFFFFF, properties));
+            *///?}
     public static final Supplier<Item> LIZARD_SPAWN_EGG = ITEMS.registerItem("lizard_spawn_egg", properties ->
+            //? if >1.21.1 {
             new SpawnEggItem(properties.spawnEgg(LIZARD.get())));
+            //?} else if neoforge {
+            /*new net.neoforged.neoforge.common.DeferredSpawnEggItem(LIZARD, 0xFFFFFF, 0xFFFFFF, properties));
+            *///?} else {
+            /*new SpawnEggItem(LIZARD.get(), 0xFFFFFF, 0xFFFFFF, properties));
+            *///?}
 
     // ==================== BLOCK ENTITIES ====================
 

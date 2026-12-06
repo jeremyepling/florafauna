@@ -1,7 +1,9 @@
 package net.j40climb.florafauna.playtest;
 
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
+//? if >1.21.1 {
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -62,8 +64,12 @@ final class SpiderSilkPlaytest {
         t.awaitClient("See three silk segments and the upside-down spider render state", mc -> {
             if (!(mc.level.getEntity(id[0]) instanceof Spider spider) || spider.getY() < PEN.getY() + 0.75
                     || !mc.level.getBlockState(PEN.east().above()).is(FloraFaunaRegistry.SILK_LINE.get())) return false;
+//? if >1.21.1 {
             var render = mc.getEntityRenderDispatcher().getRenderer(spider).createRenderState(spider, 1F);
             return render instanceof LivingEntityRenderState living && living.isUpsideDown;
+//?} else {
+/*            return net.minecraft.client.renderer.entity.LivingEntityRenderer.isEntityUpsideDown(spider);
+*///?}
         });
         t.screenshot("spider-on-silk");
         t.server("Equip shears", p -> {

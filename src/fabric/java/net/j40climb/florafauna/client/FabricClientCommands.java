@@ -8,7 +8,9 @@ import net.j40climb.florafauna.noclip.NoClipClientState;
 import net.j40climb.florafauna.noclip.NoClipPayload;
 import net.j40climb.florafauna.setup.ClientSetup;
 import net.minecraft.network.chat.Component;
+//? if >1.21.1 {
 import net.minecraft.server.permissions.Permissions;
+//?}
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 public final class FabricClientCommands {

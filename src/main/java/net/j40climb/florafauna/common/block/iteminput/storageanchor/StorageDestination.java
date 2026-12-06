@@ -95,7 +95,12 @@ public record StorageDestination(
      * @return The resource handler, or null if not available
      */
     @Nullable
-    public ResourceHandler<ItemResource> getResourceHandler(Level level, @Nullable Direction accessSide) {
+    //? if neoforge && <=1.21.1 {
+    /*public net.neoforged.neoforge.items.IItemHandler getResourceHandler
+    *///?} else {
+    public ResourceHandler<ItemResource> getResourceHandler
+    //?}
+            (Level level, @Nullable Direction accessSide) {
         return net.j40climb.florafauna.platform.StorageAccess.get(level, pos, accessSide);
     }
 

@@ -49,8 +49,12 @@ public class FloraFauna {
         //? if >=26.3 {
         /*modEventBus.addListener(FloraFaunaDataGenerators::gatherRegistries);
         *///?}
+        //? if >=26.1 {
         modEventBus.addListener(FloraFaunaDataGenerators::gatherClientData);
         modEventBus.addListener(FloraFaunaDataGenerators::gatherServerData);
+        //?} else {
+        /*modEventBus.addListener(FloraFaunaDataGenerators::gatherData);
+        *///?}
 
         // Register ourselves for server events
         NeoForge.EVENT_BUS.register(this);

@@ -3,6 +3,7 @@
   "id": "florafauna_gametest",
   "version": "1",
   "name": "FloraFauna GameTest Fixtures",
+  ${gametest_entrypoints}
   "mixins": ["florafauna.gametest.mixins.json"],
   "depends": {"florafauna": "*"}
 }

@@ -19,10 +19,8 @@ import net.j40climb.florafauna.common.symbiote.observation.ChaosSuppressor;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,11 +44,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 //?}
 //? if neoforge {
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-//?} else {
-/*import net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent;
-*///?}
-//? if neoforge {
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 //?}
 //? if neoforge {
@@ -68,30 +61,28 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 *///?}
 
 import static net.j40climb.florafauna.test.FloraFaunaGameTests.createTestPlayer;
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerTest;
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerStructureTest;
 import static net.j40climb.florafauna.test.FloraFaunaGameTests.SMALL_TEST_ROOM;
 
 final class StorageRecoveryGameTests {
     private static final BlockPos CENTER = new BlockPos(1, 1, 1);
 
-    static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
-        registerTest(event, environment, "pod_transactions", StorageRecoveryGameTests::podTransactions);
-        registerTest(event, environment, "intake_claim_overflow", StorageRecoveryGameTests::intakeClaimOverflow);
-        registerTest(event, environment, "intake_budgets", StorageRecoveryGameTests::intakeBudgets);
-        registerTest(event, environment, "sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
-        registerStructureTest(event, environment, "anchor_distinguishes_mining_from_berry_harvest", SMALL_TEST_ROOM, 100,
+    static void register(GameTestRegistrar tests) {
+        tests.test("pod_transactions", StorageRecoveryGameTests::podTransactions);
+        tests.test("intake_claim_overflow", StorageRecoveryGameTests::intakeClaimOverflow);
+        tests.test("intake_budgets", StorageRecoveryGameTests::intakeBudgets);
+        tests.test("sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
+        tests.structure("anchor_distinguishes_mining_from_berry_harvest", SMALL_TEST_ROOM, 100,
                 StorageRecoveryGameTests::blockDropOrigin);
-        registerTest(event, environment, "husk_partial_recovery", StorageRecoveryGameTests::partialRecovery);
-        registerTest(event, environment, "husk_rejects_visitor_mining", StorageRecoveryGameTests::huskOwnership);
-        registerTest(event, environment, "void_husk_returns_to_cocoon_dimension", StorageRecoveryGameTests::voidHusk);
-        registerTest(event, environment, "failed_husk_placement_keeps_inventory", StorageRecoveryGameTests::failedPlacement);
-        registerTest(event, environment, "husk_death_veto_preserves_inventory", StorageRecoveryGameTests::deathVeto);
-        registerTest(event, environment, "dash_requires_active_grant", StorageRecoveryGameTests::dashGrant);
-        registerTest(event, environment, "dash_safe_landing", StorageRecoveryGameTests::dashSafeLanding);
-        registerTest(event, environment, "one_observation_per_damage_event", StorageRecoveryGameTests::damageObservations);
-        registerTest(event, environment, "player_fall_damage_uses_symbiote_ability", StorageRecoveryGameTests::fallDamage);
-        registerTest(event, environment, "containment_shift_click_preserves_counted_stacks", StorageRecoveryGameTests::containmentShiftClick);
+        tests.test("husk_partial_recovery", StorageRecoveryGameTests::partialRecovery);
+        tests.test("husk_rejects_visitor_mining", StorageRecoveryGameTests::huskOwnership);
+        tests.test("void_husk_returns_to_cocoon_dimension", StorageRecoveryGameTests::voidHusk);
+        tests.test("failed_husk_placement_keeps_inventory", StorageRecoveryGameTests::failedPlacement);
+        tests.test("husk_death_veto_preserves_inventory", StorageRecoveryGameTests::deathVeto);
+        tests.test("dash_requires_active_grant", StorageRecoveryGameTests::dashGrant);
+        tests.test("dash_safe_landing", StorageRecoveryGameTests::dashSafeLanding);
+        tests.test("one_observation_per_damage_event", StorageRecoveryGameTests::damageObservations);
+        tests.test("player_fall_damage_uses_symbiote_ability", StorageRecoveryGameTests::fallDamage);
+        tests.test("containment_shift_click_preserves_counted_stacks", StorageRecoveryGameTests::containmentShiftClick);
     }
 
     private static void podTransactions(GameTestHelper h) {
@@ -362,9 +353,18 @@ final class StorageRecoveryGameTests {
                 PlayerSymbioteData.DEFAULT.withSymbioteState(SymbioteState.BONDED_ACTIVE));
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
         BlockPos outside = h.absolutePos(CENTER).atY(level.getMinY() - 32);
+        //? if >1.21.1 {
         var previousSpawn = level.getRespawnData();
+        //?} else {
+        /*var previousSpawn = level.getSharedSpawnPos();
+        float previousAngle = level.getSharedSpawnAngle();
+        *///?}
         try {
+            //? if >1.21.1 {
             level.setRespawnData(LevelData.RespawnData.of(level.dimension(), outside, 0, 0));
+            //?} else {
+            /*level.setDefaultSpawnPos(outside, 0);
+            *///?}
             player.setPos(Vec3.atCenterOf(outside));
             HuskDeathHandler.onPlayerDeath(player);
             require(h, player.getInventory().countItem(Items.DIAMOND) == 5, "Failed placement cleared the inventory");
@@ -372,7 +372,11 @@ final class StorageRecoveryGameTests {
             require(h, bond.symbioteState() == SymbioteState.BONDED_ACTIVE && !bond.restorationHuskActive(),
                     "Failed placement committed recovery state");
         } finally {
+            //? if >1.21.1 {
             level.setRespawnData(previousSpawn);
+            //?} else {
+            /*level.setDefaultSpawnPos(previousSpawn, previousAngle);
+            *///?}
             level.getServer().getPlayerList().remove(player);
         }
         h.succeed();
@@ -570,11 +574,18 @@ final class StorageRecoveryGameTests {
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {};
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
+        //? if neoforge && <=1.21.1 {
+        /*net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
+        *///?}
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        //? if neoforge {
+        //? if neoforge && >1.21.1 {
         net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
         //?}
+        //? if >1.21.1 {
         player.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+        //?} else {
+        /*for (int tick = 0; tick < 60; tick++) player.tick(); // Wait out 1.21.1 login damage immunity.
+        *///?}
         player.setGameMode(GameType.SURVIVAL);
         player.snapTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)), 0, 0);
         require(h, player.connection.hasClientLoaded() && player.gameMode() == GameType.SURVIVAL,

@@ -28,8 +28,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+//? if >1.21.1 {
 import net.minecraft.server.permissions.PermissionCheck;
+//?}
+//? if >1.21.1 {
 import net.minecraft.server.permissions.Permissions;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;

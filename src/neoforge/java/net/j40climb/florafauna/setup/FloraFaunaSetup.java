@@ -58,7 +58,12 @@ public class FloraFaunaSetup {
 
         // Server to client
         registrar.playToClient(ItemInputAnimationPayload.TYPE, ItemInputAnimationPayload.STREAM_CODEC, ItemInputAnimationPayload::onClientReceived);
+//? if >1.21.1 {
         registrar.playToClient(OpenCocoonScreenPayload.TYPE, OpenCocoonScreenPayload.STREAM_CODEC);
+//?} else {
+/*        registrar.playToClient(OpenCocoonScreenPayload.TYPE, OpenCocoonScreenPayload.STREAM_CODEC,
+                (data, context) -> context.enqueueWork(() -> ClientSetup.openCocoon(data)));
+*///?}
         registrar.playToClient(AnchorFillStatePayload.TYPE, AnchorFillStatePayload.STREAM_CODEC, AnchorFillStatePayload::handleClient);
     }
 
@@ -80,9 +85,15 @@ public class FloraFaunaSetup {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         // Allow hoppers and automation to extract from Tier2 pods
         event.registerBlockEntity(
+                //? if >1.21.1 {
                 Capabilities.Item.BLOCK,
                 FloraFaunaRegistry.TIER2_POD_BE.get(),
                 (pod, direction) -> pod.getItemHandler()
+                //?} else {
+                /*Capabilities.ItemHandler.BLOCK,
+                FloraFaunaRegistry.TIER2_POD_BE.get(),
+                (pod, direction) -> new net.j40climb.florafauna.platform.PodCapability(pod.getItemHandler())
+                *///?}
         );
     }
 

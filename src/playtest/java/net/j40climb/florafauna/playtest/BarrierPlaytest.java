@@ -18,16 +18,24 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+//? if >1.21.1 {
 import net.minecraft.client.input.KeyEvent;
+//?}
+//? if >1.21.1 {
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
+//? if >1.21.1 {
 import net.minecraft.client.input.MouseButtonInfo;
+//?}
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.resources.Identifier;
+//? if >1.21.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if >=26.3 {
@@ -235,9 +243,15 @@ final class BarrierPlaytest {
     private static void clickButton(Minecraft mc, String key) {
         var button = enabledButton(mc.screen, key);
         Playtest.require(button != null, "Missing visible barrier editor button " + key);
+//? if >1.21.1 {
         var click = new MouseButtonEvent(button.getX() + button.getWidth() / 2.0,
                 button.getY() + button.getHeight() / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
         Playtest.require(mc.screen.mouseClicked(click, false), "Barrier editor ignored click on " + key);
+//?} else {
+/*        Playtest.require(mc.screen.mouseClicked(button.getX() + button.getWidth() / 2.0,
+                button.getY() + button.getHeight() / 2.0, InputConstants.MOUSE_BUTTON_LEFT),
+                "Barrier editor ignored click on " + key);
+*///?}
     }
 
     private static boolean compareFrames(Path screenshots) {

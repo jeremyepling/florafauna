@@ -12,8 +12,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=26.1 {
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+//?}
 import net.j40climb.florafauna.dev.DevPlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -87,8 +89,12 @@ final class RecoveryPlaytest {
         t.awaitClient("Wait for bindable state on the client", mc -> data(mc.player).symbioteBindable());
         useChamberButton(t, "set_spawn");
         t.awaitServer("Verify the chamber became the actual respawn point", p ->
+                //? if >=26.1 {
                 CHAMBER.equals(data(p).cocoonSpawnPos()) && p.getRespawnConfig() != null
                         && CHAMBER.equals(p.getRespawnConfig().respawnData().pos()));
+                //?} else {
+                /*CHAMBER.equals(data(p).cocoonSpawnPos()) && CHAMBER.equals(p.getRespawnPosition()));
+                *///?}
         useChamberButton(t, "bind");
         t.awaitServer("Verify binding consumed the dormant symbiote", p ->
                 data(p).symbioteState() == SymbioteState.BONDED_ACTIVE && p.getInventory().getItem(1).isEmpty());
@@ -99,7 +105,11 @@ final class RecoveryPlaytest {
         });
         t.awaitServer("Verify the server saw the player walk at least five blocks", p -> p.getZ() >= 7.5);
         t.client("Release forward", mc -> mc.options.keyUp.setDown(false));
+        //? if >=26.1 {
         t.server("Kill the real player and create the restoration husk", p -> p.kill(p.level()));
+        //?} else {
+        /*t.server("Kill the real player and create the restoration husk", p -> p.kill());
+        *///?}
         t.awaitClient("Wait for the vanilla Respawn button", mc ->
                 mc.screen instanceof DeathScreen && enabledButton(mc.screen, "deathScreen.respawn") != null);
         t.screenshot("recovery-death");
@@ -200,9 +210,14 @@ final class RecoveryPlaytest {
     private static void click(Minecraft mc, String key) {
         Button button = enabledButton(mc.screen, key);
         Playtest.require(button != null, "Missing enabled button " + key);
+        //? if >=26.1 {
         MouseButtonEvent leftClick = new MouseButtonEvent(button.getX() + button.getWidth() / 2.0,
                 button.getY() + button.getHeight() / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
         Playtest.require(mc.screen.mouseClicked(leftClick, false), "Screen did not handle click on " + key);
+        //?} else {
+        /*Playtest.require(mc.screen.mouseClicked(button.getX() + button.getWidth() / 2.0,
+                button.getY() + button.getHeight() / 2.0, InputConstants.MOUSE_BUTTON_LEFT), "Screen did not handle click on " + key);
+        *///?}
     }
 
     private static void useBlock(Minecraft mc, BlockPos pos, Direction face) {

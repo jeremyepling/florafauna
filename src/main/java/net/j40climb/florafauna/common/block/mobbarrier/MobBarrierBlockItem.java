@@ -22,7 +22,9 @@ public class MobBarrierBlockItem extends BlockItem {
 
     public MobBarrierBlockItem(Block block, Properties properties) {
         super(block, properties
+//? if >1.21.1 {
                 .useBlockDescriptionPrefix()
+//?}
                 .component(FloraFaunaRegistry.MOB_BARRIER_CONFIG.get(), MobBarrierConfig.DEFAULT));
     }
 

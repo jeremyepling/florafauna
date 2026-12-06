@@ -10,12 +10,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=26.1 {
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+//?}
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
+//? if >=26.1 {
 import net.minecraft.client.particle.ParticleGroup;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -107,7 +111,7 @@ final class OnboardingPlaytest {
                 mc.level.getGameTime() >= renderedAt[0] && mc.player.getXRot() >= 35);
         t.screenshot("onboarding-bloom-before-contact");
         t.client("Break the first bloom with the Survival player's hand", mc -> {
-            mc.particleEngine.clearParticles();
+            clearParticles(mc);
             Playtest.require(mc.gameMode.startDestroyBlock(FIRST_BLOOM, Direction.NORTH), "Bloom did not accept breaking");
         });
         t.awaitClient("See first-contact chat and spore particles", mc ->
@@ -185,7 +189,7 @@ final class OnboardingPlaytest {
             mc.player.setYRot((float) Math.toDegrees(Math.atan2(-delta.x, delta.z)));
             mc.player.setXRot(30);
         });
-        t.client("Clear prior particles before checking perception", mc -> mc.particleEngine.clearParticles());
+        t.client("Clear prior particles before checking perception", OnboardingPlaytest::clearParticles);
         t.awaitClient("See the bonded symbiote shimmer around the nearby bloom", mc ->
                 particlesNear(mc, Vec3.atBottomCenterOf(PERCEPTION_BLOOM).add(0, 0.8, 0)));
         t.screenshot("onboarding-bonded-perception");
@@ -224,7 +228,11 @@ final class OnboardingPlaytest {
                 List.of(new ItemStack(first), new ItemStack(second), new ItemStack(third)));
         return p.level().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, p.level())
                 .orElseThrow(() -> new AssertionError("No crafting recipe for " + first + ", " + second + ", " + third))
+                //? if >=26.1 {
                 .value().assemble(input);
+                //?} else {
+                /*.value().assemble(input, p.registryAccess());
+                *///?}
     }
 
     private static Item whiteWool() {
@@ -292,10 +300,15 @@ final class OnboardingPlaytest {
         t.client("Click cocoon " + action, mc -> {
             Button button = enabledButton(mc.screen, key);
             Playtest.require(button != null, "Missing enabled cocoon button " + key);
+            //? if >=26.1 {
             MouseButtonEvent click = new MouseButtonEvent(button.getX() + button.getWidth() / 2.0,
                     button.getY() + button.getHeight() / 2.0,
                     new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
             Playtest.require(mc.screen.mouseClicked(click, false), "Cocoon ignored " + action);
+            //?} else {
+            /*Playtest.require(mc.screen.mouseClicked(button.getX() + button.getWidth() / 2.0,
+                    button.getY() + button.getHeight() / 2.0, InputConstants.MOUSE_BUTTON_LEFT), "Cocoon ignored " + action);
+            *///?}
         });
     }
 
@@ -328,12 +341,22 @@ final class OnboardingPlaytest {
         }
     }
 
+    private static void clearParticles(Minecraft mc) {
+        //? if >=26.1 {
+        mc.particleEngine.clearParticles();
+        //?} else {
+        /*mc.particleEngine.setLevel(mc.level);
+        *///?}
+    }
+
     private static boolean particlesNear(Minecraft mc, Vec3 center) {
         try {
             Field groupsField = ParticleEngine.class.getDeclaredField("particles");
+            //? if >=26.1 {
             Field queueField = ParticleGroup.class.getDeclaredField("particles");
-            groupsField.setAccessible(true);
             queueField.setAccessible(true);
+            //?}
+            groupsField.setAccessible(true);
             Field xField = Particle.class.getDeclaredField("x");
             Field yField = Particle.class.getDeclaredField("y");
             Field zField = Particle.class.getDeclaredField("z");
@@ -342,8 +365,12 @@ final class OnboardingPlaytest {
             zField.setAccessible(true);
             Map<?, ?> groups = (Map<?, ?>) groupsField.get(mc.particleEngine);
             for (Object value : groups.values()) {
+                //? if >=26.1 {
                 if (!(value instanceof ParticleGroup<?> group)) continue;
                 for (Object member : (Queue<?>) queueField.get(group)) {
+                //?} else {
+                /*for (Object member : (Queue<?>) value) {
+                *///?}
                     if (!(member instanceof Particle particle)) continue;
                     if (Math.abs(xField.getDouble(particle) - center.x) < 0.8
                             && Math.abs(yField.getDouble(particle) - center.y) < 0.8

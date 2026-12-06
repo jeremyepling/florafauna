@@ -23,6 +23,7 @@ abstract class ServerPlayerAdaptationMixin {
     @Unique
     private boolean florafauna$dashLanding;
 
+//? if >1.21.1 {
     @WrapMethod(method = "checkFallDamage")
     private void florafauna$landAfterDash(double dy, boolean onGround, BlockState state, BlockPos pos,
                                           Operation<Void> original) {
@@ -37,6 +38,22 @@ abstract class ServerPlayerAdaptationMixin {
             florafauna$dashLanding = false;
         }
     }
+//?} else {
+/*    @WrapMethod(method = "doCheckFallDamage")
+    private void florafauna$landAfterDash(double dx, double dy, double dz, boolean onGround,
+                                          Operation<Void> original) {
+        if (!onGround || !DashPayload.consumeLanding((ServerPlayer) (Object) this)) {
+            original.call(dx, dy, dz, onGround);
+            return;
+        }
+        florafauna$dashLanding = true;
+        try {
+            original.call(dx, dy, dz, onGround);
+        } finally {
+            florafauna$dashLanding = false;
+        }
+    }
+*///?}
 
     @Inject(method = "awardStat(Lnet/minecraft/stats/Stat;I)V", at = @At("RETURN"))
     private void florafauna$trackSprintDistance(Stat<?> stat, int count, CallbackInfo info) {
@@ -45,16 +62,26 @@ abstract class ServerPlayerAdaptationMixin {
         }
     }
 
+//? if >1.21.1 {
     @WrapMethod(method = "hurtServer")
     private boolean florafauna$trackDamagingLanding(ServerLevel level, DamageSource source, float damage,
                                                      Operation<Boolean> original) {
         if (!source.is(DamageTypeTags.IS_FALL)) return original.call(level, source, damage);
+//?} else {
+/*    @WrapMethod(method = "hurt")
+    private boolean florafauna$trackDamagingLanding(DamageSource source, float damage, Operation<Boolean> original) {
+        if (!source.is(DamageTypeTags.IS_FALL)) return original.call(source, damage);
+*///?}
 
         if (florafauna$dashLanding) return false;
 
         var player = (ServerPlayer) (Object) this;
         float before = player.getHealth();
+//? if >1.21.1 {
         boolean hurt = original.call(level, source, damage);
+//?} else {
+/*        boolean hurt = original.call(source, damage);
+*///?}
         // Observe the outcome after armor, absorption and existing Feather Falling have run.
         if (hurt && player.isAlive() && player.getHealth() < before) {
             SymbioteOnboarding.onSurvivedDamagingLanding(player);
