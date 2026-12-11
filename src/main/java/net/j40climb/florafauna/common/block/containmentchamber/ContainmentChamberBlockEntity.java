@@ -112,6 +112,14 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
         return new ContainmentChamberMenu(containerId, playerInventory, this, this.data);
     }
 
+    //? if neoforge && >=26.4 {
+    /*@Override
+    public void writeClientSideData(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu,
+                                    net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(getBlockPos());
+    }
+    *///?}
+
     public void drops() {
         SimpleContainer inventory = new SimpleContainer(this.handler.size());
         for (int i = 0; i < this.handler.size(); i++) {

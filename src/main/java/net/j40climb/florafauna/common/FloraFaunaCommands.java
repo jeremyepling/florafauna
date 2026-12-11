@@ -1,8 +1,21 @@
 package net.j40climb.florafauna.common;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+//? if >=26.4 {
+/*import static net.minecraft.commands.arguments.IntegerArgument.getInteger;
+import static net.minecraft.commands.arguments.IntegerArgument.integer;
+import static net.minecraft.commands.arguments.StringArgument.getString;
+import static net.minecraft.commands.arguments.StringArgument.word;
+import static net.minecraft.commands.suggestions.SuggestLiteralString.suggestLiteral;
+*///?} else {
+import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
+import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
+import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static com.mojang.brigadier.arguments.StringArgumentType.word;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+//?}
 import com.mojang.brigadier.context.CommandContext;
 import net.j40climb.florafauna.FloraFauna;
 import net.j40climb.florafauna.debug.DebugOverlay;
@@ -85,9 +98,28 @@ import java.util.Map;
 public class FloraFaunaCommands {
 
     /** Permission check: OP level 2 (gamemaster) OR creative mode */
+    //? if <26.4 {
+    private static SuggestionProvider<CommandSourceStack> suggestLiteral(String... values) {
+        return (context, builder) -> {
+            for (String value : values) builder.suggest(value);
+            return builder.buildFuture();
+        };
+    }
+    //?}
+
     private static boolean hasDevPermission(CommandSourceStack source) {
         return Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)).test(source) ||
                 (source.getEntity() instanceof ServerPlayer p && p.isCreative());
+    }
+
+    // Snapshot command trees serialize permission checks before a player's game mode is available.
+    private static Command<CommandSourceStack> devCommand(Command<CommandSourceStack> action) {
+        return context -> {
+            if (!hasDevPermission(context.getSource())) {
+                throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().create();
+            }
+            return action.run(context);
+        };
     }
 
     /**
@@ -98,58 +130,52 @@ public class FloraFaunaCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("florafauna")
+                        //? if <26.4 {
                         .requires(FloraFaunaCommands::hasDevPermission)
+                        //?}
                         .then(Commands.literal("symbiote")
                                 .then(Commands.literal("check")
-                                        .executes(FloraFaunaCommands::checkSymbiote))
+                                        .executes(devCommand(FloraFaunaCommands::checkSymbiote)))
                                 .then(Commands.literal("bond")
-                                        .executes(FloraFaunaCommands::bondSymbiote))
+                                        .executes(devCommand(FloraFaunaCommands::bondSymbiote)))
                                 .then(Commands.literal("unbond")
-                                        .executes(FloraFaunaCommands::unbondSymbiote))
+                                        .executes(devCommand(FloraFaunaCommands::unbondSymbiote)))
                                 .then(Commands.literal("reset")
-                                        .executes(FloraFaunaCommands::resetSymbiote))
+                                        .executes(devCommand(FloraFaunaCommands::resetSymbiote)))
                                 .then(Commands.literal("toggle")
-                                        .then(Commands.argument("ability", StringArgumentType.word())
-                                                .suggests((context, builder) -> {
-                                                    builder.suggest("dash");
-                                                    builder.suggest("featherFalling");
-                                                    builder.suggest("speed");
-                                                    return builder.buildFuture();
-                                                })
-                                                .executes(FloraFaunaCommands::toggleAbility)))
+                                        .then(Commands.argument("ability", word())
+                                                .suggests(suggestLiteral("dash", "featherFalling", "speed"))
+                                                .executes(devCommand(FloraFaunaCommands::toggleAbility))))
                                 .then(Commands.literal("setJumpBoost")
-                                        .then(Commands.argument("level", IntegerArgumentType.integer(0, 4))
-                                                .executes(FloraFaunaCommands::setJumpBoost)))
+                                        .then(Commands.argument("level", integer(0, 4))
+                                                .executes(devCommand(FloraFaunaCommands::setJumpBoost))))
                                 .then(Commands.literal("dream")
-                                        .executes(FloraFaunaCommands::triggerDream)
+                                        .executes(devCommand(FloraFaunaCommands::triggerDream))
                                         .then(Commands.literal("force")
-                                                .then(Commands.argument("level", IntegerArgumentType.integer(1, 3))
-                                                        .executes(FloraFaunaCommands::forceDream))))
+                                                .then(Commands.argument("level", integer(1, 3))
+                                                        .executes(devCommand(FloraFaunaCommands::forceDream)))))
                                 .then(Commands.literal("cooldown")
                                         .then(Commands.literal("reset")
-                                                .executes(FloraFaunaCommands::resetCooldowns)))
+                                                .executes(devCommand(FloraFaunaCommands::resetCooldowns))))
                                 .then(Commands.literal("progress")
-                                        .executes(FloraFaunaCommands::showProgress)
+                                        .executes(devCommand(FloraFaunaCommands::showProgress))
                                         .then(Commands.literal("set")
-                                                .then(Commands.argument("concept", StringArgumentType.word())
-                                                        .then(Commands.argument("state", StringArgumentType.word())
-                                                                .suggests((context, builder) -> {
-                                                                    for (SignalState state : SignalState.values()) {
-                                                                        builder.suggest(state.name().toLowerCase());
-                                                                    }
-                                                                    return builder.buildFuture();
-                                                                })
-                                                                .executes(FloraFaunaCommands::setProgressState))))))
+                                                .then(Commands.argument("concept", word())
+                                                        .then(Commands.argument("state", word())
+                                                                .suggests(suggestLiteral(java.util.Arrays.stream(SignalState.values())
+                                                                        .map(state -> state.name().toLowerCase(java.util.Locale.ROOT))
+                                                                        .toArray(String[]::new)))
+                                                                .executes(devCommand(FloraFaunaCommands::setProgressState)))))))
                         .then(Commands.literal("mininganchor")
                                 .then(Commands.literal("fill")
-                                        .then(Commands.argument("amount", IntegerArgumentType.integer(0, 16000))
-                                                .executes(FloraFaunaCommands::fillMiningAnchor)))
+                                        .then(Commands.argument("amount", integer(0, 16000))
+                                                .executes(devCommand(FloraFaunaCommands::fillMiningAnchor))))
                                 .then(Commands.literal("clear")
-                                        .executes(FloraFaunaCommands::clearMiningAnchor))
+                                        .executes(devCommand(FloraFaunaCommands::clearMiningAnchor)))
                                 .then(Commands.literal("growpod")
-                                        .executes(FloraFaunaCommands::growMiningAnchorPod))
+                                        .executes(devCommand(FloraFaunaCommands::growMiningAnchorPod)))
                                 .then(Commands.literal("status")
-                                        .executes(FloraFaunaCommands::miningAnchorStatus)))
+                                        .executes(devCommand(FloraFaunaCommands::miningAnchorStatus))))
         );
     }
 
@@ -320,7 +346,7 @@ public class FloraFaunaCommands {
             return 0;
         }
 
-        String ability = StringArgumentType.getString(context, "ability");
+        String ability = getString(context, "ability");
         PlayerSymbioteData newData;
 
         switch (ability.toLowerCase()) {
@@ -372,7 +398,7 @@ public class FloraFaunaCommands {
             return 0;
         }
 
-        int level = IntegerArgumentType.getInteger(context, "level");
+        int level = getInteger(context, "level");
         PlayerSymbioteData newData = currentData.withJumpBoost(level);
         net.j40climb.florafauna.platform.AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, newData);
 
@@ -424,7 +450,7 @@ public class FloraFaunaCommands {
             return 0;
         }
 
-        int levelNum = IntegerArgumentType.getInteger(context, "level");
+        int levelNum = getInteger(context, "level");
         DreamLevel level = DreamLevel.fromOrdinal(levelNum - 1);
 
         boolean success = DreamInsightEngine.forceDream(player, level);
@@ -482,8 +508,8 @@ public class FloraFaunaCommands {
             return 0;
         }
 
-        String concept = StringArgumentType.getString(context, "concept");
-        String stateStr = StringArgumentType.getString(context, "state");
+        String concept = getString(context, "concept");
+        String stateStr = getString(context, "state");
 
         SignalState state;
         try {
@@ -569,7 +595,7 @@ public class FloraFaunaCommands {
             return 0;
         }
 
-        int amount = IntegerArgumentType.getInteger(context, "amount");
+        int amount = getInteger(context, "amount");
 
         // Add cobblestone to pods (spawns pods as needed)
         int remaining = amount;
@@ -706,19 +732,21 @@ public class FloraFaunaCommands {
 
             dispatcher.register(
                     Commands.literal("florafauna")
+                            //? if <26.4 {
                             .requires(FloraFaunaCommands::hasDevPermission)
+                            //?}
                             .then(Commands.literal("debug")
-                                    .executes(context -> toggleDebug(context.getSource()))
+                                    .executes(devCommand(context -> toggleDebug(context.getSource())))
                                     .then(Commands.literal("on")
-                                            .executes(context -> setDebug(context.getSource(), true)))
+                                            .executes(devCommand(context -> setDebug(context.getSource(), true))))
                                     .then(Commands.literal("off")
-                                            .executes(context -> setDebug(context.getSource(), false))))
+                                            .executes(devCommand(context -> setDebug(context.getSource(), false)))))
                             .then(Commands.literal("noclip")
-                                    .executes(context -> toggleNoClip(context.getSource()))
+                                    .executes(devCommand(context -> toggleNoClip(context.getSource())))
                                     .then(Commands.literal("on")
-                                            .executes(context -> setNoClip(context.getSource(), true)))
+                                            .executes(devCommand(context -> setNoClip(context.getSource(), true))))
                                     .then(Commands.literal("off")
-                                            .executes(context -> setNoClip(context.getSource(), false))))
+                                            .executes(devCommand(context -> setNoClip(context.getSource(), false)))))
             );
         }
 
