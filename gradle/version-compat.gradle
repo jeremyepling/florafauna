@@ -3,9 +3,6 @@ stonecutter {
         string {
             direction = stonecutter.eval(current.version, '>=26.4')
             replace('RegisterGuiLayersEvent', 'RegisterHudLayersEvent')
-            replace('net.neoforged.neoforge.client.gui.GuiLayer;', 'net.neoforged.neoforge.client.gui.HudLayer;')
-            replace('implements GuiLayer', 'implements HudLayer')
-            replace('(GuiLayer)', '(HudLayer)')
             replace('net.minecraft.client.renderer.RenderPipelines;', 'net.minecraft.client.gui.GuiPipeline;')
             replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
             replace('net.minecraft.world.level.block.SoundType;', 'net.minecraft.world.level.block.sounds.BlockSoundSets;')
@@ -168,7 +165,6 @@ if (project.minecraft_version == '1.21.1') {
             replace('event.addListener(LISTENER_ID, new SymbioteDialogueLoader())', 'event.addListener(new SymbioteDialogueLoader())')
             replace('net.neoforged.neoforge.client.gui.GuiLayer', 'net.minecraft.client.gui.LayeredDraw.Layer')
             replace('implements GuiLayer', 'implements Layer')
-            replace('(GuiLayer) new DebugOverlay()', '(Layer) new DebugOverlay()')
             replace('source.getPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)', 'source.getPlayer().hasPermissions(2)')
             replace('net.fabricmc.fabric.api.client.command.v2.ClientCommands', 'net.fabricmc.fabric.api.client.command.v2.ClientCommandManager')
             replace('net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper', 'net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper')

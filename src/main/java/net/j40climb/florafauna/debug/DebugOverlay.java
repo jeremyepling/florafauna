@@ -41,7 +41,11 @@ import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.event.lifecycle.InterModProcessEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//? if >=26.4 {
+/*import net.neoforged.neoforge.client.gui.HudLayer;
+*///?} else {
 import net.neoforged.neoforge.client.gui.GuiLayer;
+//?}
 //?}
 import org.jetbrains.annotations.Nullable;
 
@@ -56,7 +60,11 @@ import java.util.function.BiConsumer;
  */
 public class DebugOverlay
 //? if neoforge {
+        //? if >=26.4 {
+        /*implements HudLayer
+        *///?} else {
         implements GuiLayer
+        //?}
 //?}
 {
     public static final Identifier LAYER_ID = Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, "symbiote_debug");

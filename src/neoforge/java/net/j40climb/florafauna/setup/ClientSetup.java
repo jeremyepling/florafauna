@@ -36,7 +36,6 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
 import net.neoforged.neoforge.registries.RegisterEvent;
 *///?}
-import net.neoforged.neoforge.client.gui.GuiLayer;
 //? if >1.21.1 {
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 //?}
@@ -198,6 +197,6 @@ public class ClientSetup {
      * Register GUI layers (HUD overlays).
      */
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(SYMBIOTE_DEBUG_LAYER_ID, (GuiLayer) new DebugOverlay());
+        event.registerAboveAll(SYMBIOTE_DEBUG_LAYER_ID, new DebugOverlay());
     }
 }
