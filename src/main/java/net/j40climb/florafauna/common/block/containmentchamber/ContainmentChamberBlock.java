@@ -69,7 +69,11 @@ public class ContainmentChamberBlock extends BaseEntityBlock {
             if (blockEntity instanceof ContainmentChamberBlockEntity chamber) {
                 if (player instanceof ServerPlayer serverPlayer) {
                     //? if neoforge {
+                    //? if >=26.4 {
+                    /*serverPlayer.openMenu(chamber);
+                    *///?} else {
                     serverPlayer.openMenu(new SimpleMenuProvider(chamber, Component.translatable("block.florafauna.containment_chamber")), pos);
+                    //?}
                     //?} else {
                     /*serverPlayer.openMenu(new net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<net.minecraft.core.BlockPos>() {
                         public net.minecraft.core.BlockPos getScreenOpeningData(ServerPlayer player) { return pos; }

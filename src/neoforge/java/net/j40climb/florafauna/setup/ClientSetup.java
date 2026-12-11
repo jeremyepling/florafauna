@@ -25,7 +25,17 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+//? if <26.4 {
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+//?} else {
+/*import net.j40climb.florafauna.common.entity.gecko.GeckoEntity;
+import net.j40climb.florafauna.common.entity.lizard.LizardEntity;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
+import net.neoforged.neoforge.registries.RegisterEvent;
+*///?}
 import net.neoforged.neoforge.client.gui.GuiLayer;
 //? if >1.21.1 {
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
@@ -90,7 +100,11 @@ public class ClientSetup {
      */
     public static void init(IEventBus modEventBus) {
         modEventBus.addListener(ClientSetup::registerLayers);
+        //? if <26.4 {
         modEventBus.addListener(ClientSetup::registerRenderers);
+        //?} else {
+        /*modEventBus.addListener(ClientSetup::registerClientEntries);
+        *///?}
 //? if >1.21.1 {
         modEventBus.addListener(SlimeSplitLayer::addLayer);
 //?}
@@ -100,7 +114,9 @@ public class ClientSetup {
 //? if >1.21.1 {
         modEventBus.addListener(ClientSetup::registerSilkPose);
 //?}
+        //? if <26.4 {
         modEventBus.addListener(ClientSetup::registerScreens);
+        //?}
 //? if >1.21.1 {
         modEventBus.addListener(ClientSetup::registerPayloads);
 //?}
@@ -139,17 +155,31 @@ public class ClientSetup {
         Minecraft.getInstance().setScreen(new CocoonChamberScreen(data.chamberPos()));
     }
     *///?}
+    //? if <26.4 {
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(FloraFaunaRegistry.GECKO.get(), GeckoRenderer::new);
         event.registerEntityRenderer(FloraFaunaRegistry.LIZARD.get(), LizardRenderer::new);
     }
+    //?}
 
     /**
      * Register menu screens.
      */
+    //? if <26.4 {
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(FloraFaunaRegistry.CONTAINMENT_CHAMBER_MENU.get(), ContainmentChamberScreen::new);
     }
+    //?} else {
+    /*private static void registerClientEntries(RegisterEvent event) {
+        event.register(ClientRegistries.ENTITY_RENDERER, entries -> {
+            entries.register(FloraFaunaRegistry.GECKO_KEY.identifier(), (EntityRendererProvider<GeckoEntity>) GeckoRenderer::new);
+            entries.register(FloraFaunaRegistry.LIZARD_KEY.identifier(), (EntityRendererProvider<LizardEntity>) LizardRenderer::new);
+        });
+        event.register(ClientRegistries.MENU_SCREEN, entries -> entries.register(
+                FloraFaunaRegistry.CONTAINMENT_CHAMBER_MENU_ID,
+                (MenuScreens.ScreenConstructor<ContainmentChamberMenu, ContainmentChamberScreen>) ContainmentChamberScreen::new));
+    }
+    *///?}
 
     /**
      * Register key bindings.

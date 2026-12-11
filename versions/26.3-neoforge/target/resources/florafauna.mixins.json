@@ -13,7 +13,7 @@
   ],
   "client": [
     "HudMixin",
-    "LocatorBarMixin"
+    "ModernLocatorBarMixin"
   ],
   "injectors": {
     "defaultRequire": 1
