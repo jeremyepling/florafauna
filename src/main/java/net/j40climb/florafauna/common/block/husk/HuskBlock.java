@@ -166,21 +166,22 @@ public class HuskBlock extends BaseEntityBlock {
         return super.getDestroyProgress(state, player, level, pos);
     }
 
-    /**
-     * Called when the block is removed (broken).
-     * Drops items for the owner, prevents drops for non-owners.
-     */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof HuskBlockEntity huskEntity) {
-                // Only owner can break and get drops
-                if (huskEntity.isOwner(player)) {
-                    huskEntity.drops();
-                }
-            }
+        if (player instanceof ServerPlayer owner && level.getBlockEntity(pos) instanceof HuskBlockEntity husk
+                && husk.isOwner(owner) && state.getValue(HUSK_TYPE).holdsItems()) {
+            HuskRecoveryService.claim(owner, husk, true);
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+
+    //? if <=1.21.1 {
+    /*@Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof HuskBlockEntity husk) {
+            HuskRecoveryService.preserveLegacy(husk);
+        }
+        super.onRemove(state, level, pos, next, moving);
+    }
+    *///?}
 }

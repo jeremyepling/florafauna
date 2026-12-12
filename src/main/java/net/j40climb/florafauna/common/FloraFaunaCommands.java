@@ -289,7 +289,7 @@ public class FloraFaunaCommands {
         SymbioteBindingHelper.UnbindResult result = SymbioteBindingHelper.unbindSymbiote(player);
 
         if (!result.success()) {
-            source.sendFailure(Component.translatable("command.florafauna.symbiote.not_bonded"));
+            source.sendFailure(Component.translatable(result.messageKey()));
             return 0;
         }
 
@@ -318,6 +318,11 @@ public class FloraFaunaCommands {
 
         if (!currentData.symbioteState().isBonded()) {
             source.sendFailure(Component.translatable("command.florafauna.symbiote.not_bonded"));
+            return 0;
+        }
+
+        if (!currentData.symbioteState().areAbilitiesActive()) {
+            source.sendFailure(Component.translatable("symbiote.florafauna.recover_first"));
             return 0;
         }
 

@@ -1,5 +1,6 @@
 package net.j40climb.florafauna.mixin.symbiote;
 
+import net.j40climb.florafauna.common.block.cocoonchamber.CocoonRespawnHandler;
 import net.j40climb.florafauna.common.symbiote.onboarding.SymbioteOnboarding;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
@@ -21,5 +22,6 @@ abstract class PlayerListAdaptationMixin {
     private void florafauna$flushBeforeRespawn(ServerPlayer player, boolean keepAllPlayerData,
                                                Entity.RemovalReason reason, CallbackInfoReturnable<ServerPlayer> result) {
         SymbioteOnboarding.flushSprintProgress(player);
+        CocoonRespawnHandler.beforeRespawn(player);
     }
 }
