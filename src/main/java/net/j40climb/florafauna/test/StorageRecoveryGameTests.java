@@ -87,6 +87,7 @@ final class StorageRecoveryGameTests {
         tests.structure("pod_nonplayer_removal_preserves_replacement", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::podRemoval);
         tests.test("pod_transactions", StorageRecoveryGameTests::podTransactions);
         tests.test("intake_claim_overflow", StorageRecoveryGameTests::intakeClaimOverflow);
+        tests.structure("intake_rejects_replacement_anchor", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::replacedAnchor);
         tests.structure("intake_named_partial_delivery", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::namedDelivery);
         tests.test("intake_budgets", StorageRecoveryGameTests::intakeBudgets);
         tests.test("sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
@@ -273,6 +274,41 @@ final class StorageRecoveryGameTests {
         for (ItemEntity drop : new ItemEntity[]{a, b}) {
             require(h, !net.j40climb.florafauna.platform.AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed() && !drop.hasPickUpDelay(),
                     "Excess ingots stayed claimed");
+        }
+        h.succeed();
+    }
+
+    private static void replacedAnchor(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.ITEM_INPUT.get());
+        h.setBlock(CENTER.east(), FloraFaunaRegistry.STORAGE_ANCHOR.get());
+        h.setBlock(CENTER.west(), Blocks.CHEST);
+        var input = h.getBlockEntity(CENTER, ItemInputBlockEntity.class);
+        var original = h.getBlockEntity(CENTER.east(), StorageAnchorBlockEntity.class);
+        var chest = h.getBlockEntity(CENTER.west(), ChestBlockEntity.class);
+        input.pairWithAnchor(original.getBlockPos());
+        require(h, original.getPairedItemInputs().contains(input.getBlockPos()), "Original pairing missing");
+        input.getBuffer().add(namedCopper(17));
+        h.getLevel().destroyBlock(original.getBlockPos(), false);
+        h.setBlock(CENTER.east(), FloraFaunaRegistry.STORAGE_ANCHOR.get());
+        var replacement = h.getBlockEntity(CENTER.east(), StorageAnchorBlockEntity.class);
+        require(h, replacement != original && replacement.linkContainer(chest.getBlockPos()),
+                "Replacement could not link the destination chest");
+        int radius = Config.collectRadius;
+        try {
+            Config.collectRadius = 0;
+            input.tick(h.getLevel(), input.getBlockPos(), input.getBlockState());
+            require(h, chest.isEmpty() && ItemStack.matches(input.getBuffer().peek(), namedCopper(17))
+                            && !replacement.getPairedItemInputs().contains(input.getBlockPos()),
+                    "Replacement inherited an old pairing or received its buffered copper");
+            input.pairWithAnchor(replacement.getBlockPos());
+            for (int i = 0; i <= Config.blockedRetryBaseTicks + Config.transferIntervalTicks; i++) {
+                input.tick(h.getLevel(), input.getBlockPos(), input.getBlockState());
+            }
+            require(h, input.getBuffer().isEmpty() && ItemStack.matches(chest.getItem(0), namedCopper(17))
+                            && chest.countItem(Items.COPPER_INGOT) == 17,
+                    "Explicit re-pairing did not deliver the original seventeen named ingots exactly once");
+        } finally {
+            Config.collectRadius = radius;
         }
         h.succeed();
     }
