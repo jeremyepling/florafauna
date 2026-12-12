@@ -11,7 +11,11 @@ import subprocess
 import uuid
 
 
-TARGETS = ("26.1-neoforge", "26.1-fabric", "26.3-neoforge", "26.3-fabric")
+TARGETS = tuple(
+    f"{version}-{loader}"
+    for version in ("1.21.1", "26.1", "26.1.2", "26.3", "26.4")
+    for loader in ("neoforge", "fabric")
+)
 
 
 def free_port() -> int:

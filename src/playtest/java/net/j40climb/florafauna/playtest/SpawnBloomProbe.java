@@ -42,7 +42,11 @@ public final class SpawnBloomProbe {
         Path report = Path.of("phase-" + phase + ".txt");
         try {
             ServerLevel level = server.overworld();
+            //? if >=26.1 {
             BlockPos spawn = server.getRespawnData().pos();
+            //?} else {
+            /*BlockPos spawn = level.getSharedSpawnPos();
+            *///?}
             List<BlockPos> blooms = bloomsInRange(level, spawn);
             String result = switch (phase) {
                 case "1" -> inspectAndBreak(level, spawn, blooms);
