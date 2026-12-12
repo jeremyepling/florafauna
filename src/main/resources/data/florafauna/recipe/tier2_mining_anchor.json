@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "OAO",
+    "CRC",
+    "OOO"
+  ],
+  "key": {
+    "A": "minecraft:diamond",
+    "C": "minecraft:copper_ingot",
+    "O": "minecraft:obsidian",
+    "R": "florafauna:threadroot"
+  },
+  "result": {
+    "id": "florafauna:tier2_mining_anchor",
+    "count": 1
+  }
+}

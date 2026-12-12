@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "BSB",
+    "BRB",
+    "BSB"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "R": "florafauna:threadroot",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "florafauna:mob_barrier",
+    "count": 4
+  }
+}

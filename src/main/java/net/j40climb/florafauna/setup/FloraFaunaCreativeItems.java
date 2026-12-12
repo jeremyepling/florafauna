@@ -22,6 +22,7 @@ public final class FloraFaunaCreativeItems {
         output.accept(FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.get());
         output.accept(FloraFaunaRegistry.COCOON_CHAMBER.get());
         output.accept(FloraFaunaRegistry.RESONANT_BLOOM.get());
+        output.accept(FloraFaunaRegistry.THREADROOT.get());
         output.accept(FloraFaunaRegistry.MOB_BARRIER.get());
         output.accept(FloraFaunaRegistry.SLIME_GRATE.get());
         output.accept(FloraFaunaRegistry.HUSK.get());

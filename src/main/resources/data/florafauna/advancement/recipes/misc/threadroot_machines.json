@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "florafauna:threadroot"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ingredient"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "florafauna:storage_anchor",
+      "florafauna:item_input",
+      "florafauna:field_relay",
+      "florafauna:tier1_mining_anchor",
+      "florafauna:tier2_mining_anchor",
+      "florafauna:mob_input",
+      "florafauna:mob_output",
+      "florafauna:mob_barrier",
+      "florafauna:containment_chamber"
+    ]
+  }
+}

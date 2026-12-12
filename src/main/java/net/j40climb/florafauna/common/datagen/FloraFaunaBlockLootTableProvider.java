@@ -27,6 +27,7 @@ public class FloraFaunaBlockLootTableProvider extends BlockLootSubProvider {
     @Override
     protected void generate() {
         dropSelf(FloraFaunaRegistry.TEAL_MOSS_BLOCK.get());
+        dropSelf(FloraFaunaRegistry.THREADROOT.get());
         dropSelf(FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.get());
         dropSelf(FloraFaunaRegistry.COCOON_CHAMBER.get());
         dropSelf(FloraFaunaRegistry.MOB_BARRIER.get());

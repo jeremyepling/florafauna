@@ -14,6 +14,7 @@ import net.j40climb.florafauna.common.block.cocoonchamber.CocoonChamberBlock;
 import net.j40climb.florafauna.common.block.cocoonchamber.CocoonChamberBlockEntity;
 import net.j40climb.florafauna.common.block.ferricpoppy.FerricPoppyBlock;
 import net.j40climb.florafauna.common.block.resonantbloom.ResonantBloomBlock;
+import net.j40climb.florafauna.common.block.threadroot.ThreadrootBlock;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberBlock;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberBlockEntity;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
@@ -277,6 +278,14 @@ public class FloraFaunaRegistry {
                     .instabreak()
                     .sound(SoundType.GRASS)
                     .offsetType(BlockBehaviour.OffsetType.XZ)
+                    .pushReaction(PushReaction.DESTROY)
+            ));
+
+    public static final DeferredBlock<ThreadrootBlock> THREADROOT = registerBlock("threadroot",
+            props -> new ThreadrootBlock(props
+                    .noCollision()
+                    .instabreak()
+                    .sound(SoundType.GRASS)
                     .pushReaction(PushReaction.DESTROY)
             ));
 
