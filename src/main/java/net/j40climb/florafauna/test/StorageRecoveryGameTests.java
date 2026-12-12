@@ -32,6 +32,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
@@ -288,11 +289,10 @@ final class StorageRecoveryGameTests {
                             && h.getBlockState(CENTER).getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION
                             && h.getBlockState(CENTER).getLightEmission() == 10,
                     "Partial pickup failed to preserve the named remainder or stocked husk state");
-            fullHusk.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
-            require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
-                            && husk.handler.getAmountAsInt(7) == 16
-                            && h.getBlockState(CENTER).getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION,
-                    "Retrying with a full inventory changed the remaining items or broke the husk");
+            reloadHusk(h);
+            checkRecovery(h, player, shards, false, "Reload after partial pickup");
+            h.getBlockState(CENTER).useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+            checkRecovery(h, player, shards, false, "Retry with full inventory");
             inventory.setItem(1, ItemStack.EMPTY);
             require(h, h.getBlockState(CENTER).useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit).consumesAction(),
                     "Owner could not recover the rest of the shards");
@@ -300,15 +300,48 @@ final class StorageRecoveryGameTests {
             require(h, shell.is(FloraFaunaRegistry.HUSK.get()) && shell.getValue(HuskBlock.HUSK_TYPE) == HuskType.BROKEN
                             && shell.getLightEmission() == 0,
                     "Final pickup did not leave an unlit broken husk shell");
-            shell.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
-            require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
-                            && ItemStack.matches(inventory.getItem(1), shards.copyWithCount(16))
-                            && inventory.countItem(Items.AMETHYST_SHARD) == 80 && husk.isEmpty(),
-                    "Final pickup lost, duplicated or changed the named shards");
+            checkRecovery(h, player, shards, true, "Final pickup");
+            reloadHusk(h);
+            checkRecovery(h, player, shards, true, "Reload after final pickup");
+            require(h, !h.getBlockState(CENTER).useItemOn(player.getMainHandItem(), h.getLevel(), player,
+                    InteractionHand.MAIN_HAND, hit).consumesAction(), "Broken husk accepted a second claim");
+            checkRecovery(h, player, shards, true, "Repeat claim");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
         }
         h.succeed();
+    }
+
+    private static void reloadHusk(GameTestHelper h) {
+        var level = h.getLevel();
+        var original = h.getBlockEntity(CENTER, HuskBlockEntity.class);
+        var pos = original.getBlockPos();
+        var saved = original.saveWithFullMetadata(level.registryAccess());
+        var restored = BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess());
+        require(h, restored instanceof HuskBlockEntity, "Could not decode the saved husk");
+        level.removeBlockEntity(pos);
+        level.setBlockEntity(restored);
+        require(h, level.getBlockEntity(pos) == restored && restored != original, "Retry would use the old husk");
+    }
+
+    private static void checkRecovery(GameTestHelper h, ServerPlayer player, ItemStack shards, boolean complete, String step) {
+        var inventory = player.getInventory();
+        var husk = h.getBlockEntity(CENTER, HuskBlockEntity.class);
+        require(h, husk.isOwner(player) && h.getBlockState(CENTER).getValue(HuskBlock.HUSK_TYPE)
+                        == (complete ? HuskType.BROKEN : HuskType.RESTORATION), step + " changed owner or shell state");
+        require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
+                        && (!complete || ItemStack.matches(inventory.getItem(1), shards.copyWithCount(16)))
+                        && inventory.countItem(Items.AMETHYST_SHARD) == (complete ? 80 : 64),
+                step + " lost, duplicated or changed the owner's named shards");
+        for (int slot = 0; slot < HuskBlockEntity.TOTAL_SLOTS; slot++) {
+            int count = husk.handler.getAmountAsInt(slot);
+            require(h, !complete && slot == 7
+                            ? ItemStack.matches(husk.handler.getResource(slot).toStack(count), shards.copyWithCount(16))
+                            : count == 0 && husk.handler.getResource(slot).isEmpty(),
+                    step + " left unexpected contents in husk slot " + slot);
+        }
+        require(h, h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(husk.getBlockPos()).inflate(4),
+                drop -> drop.getItem().is(Items.AMETHYST_SHARD)).isEmpty(), step + " dropped shards outside the husk");
     }
 
     private static void huskOwnership(GameTestHelper h) {
