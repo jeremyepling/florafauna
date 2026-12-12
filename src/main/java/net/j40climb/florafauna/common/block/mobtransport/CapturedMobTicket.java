@@ -105,7 +105,7 @@ public record CapturedMobTicket(
     }
 
     /** Returns true once the saved mob has actually joined the destination level. */
-    boolean release(ServerLevel serverLevel, BlockPos pos) {
+    boolean release(ServerLevel serverLevel, BlockPos pos, UUID expectedId) {
         // Create entity from NBT
         var type = BuiltInRegistries.ENTITY_TYPE.getOptional(entityTypeId).orElse(null);
         if (type == null) return false;
@@ -113,7 +113,7 @@ public record CapturedMobTicket(
         Entity entity = type.create(serverLevel, EntitySpawnReason.TRIGGERED);
         if (!(entity instanceof Mob mob)) return false;
         EntityPersistence.load(mob, entityNbt.copy());
-        if (!mob.isAlive() || mob.isDeadOrDying() || mob.deathTime > 0) return false;
+        if (!expectedId.equals(mob.getUUID()) || !mob.isAlive() || mob.isDeadOrDying() || mob.deathTime > 0) return false;
         mob.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
         mob.setDeltaMovement(Vec3.ZERO);
         mob.resetFallDistance();

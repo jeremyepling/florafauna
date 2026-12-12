@@ -115,7 +115,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
 
     /**
      * Returns the total potential capacity across all possible pods.
-     * Based on max pods Ã— pod capacity, not just existing pods.
+     * Based on max pods Ãƒâ€” pod capacity, not just existing pods.
      */
     public int getMaxCapacity() {
         return getMaxPods() * getPodCapacity();
@@ -170,8 +170,8 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
      * Spawns pods as needed to store incoming items.
      */
     @Override
-    protected int storeItems(ItemStack offered) {
-        return addItems(offered);
+    protected void storeItems(ItemStack offered) {
+        distribute(offered);
     }
 
     /**
@@ -255,6 +255,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
      * Valid positions are air or blocks tagged as pod_replaceable.
      */
     protected boolean canSpawnPodAt(Level level, BlockPos pos) {
+        if (!level.hasChunkAt(pos)) return false;
         BlockState state = level.getBlockState(pos);
         return state.isAir() || state.is(FloraFaunaTags.Blocks.POD_REPLACEABLE);
     }
@@ -333,61 +334,39 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
      * @return The number of items that were added
      */
     public int addItems(ItemStack stack) {
-        if (level == null || stack.isEmpty()) {
-            return 0;
+        return distribute(stack.copy());
+    }
+
+    private int distribute(ItemStack offered) {
+        if (level == null || offered.isEmpty() || isRemoved() || isTearingDown) return 0;
+        int initial = offered.getCount();
+        for (BlockPos pos : getPodPositionsByDistance()) {
+            if (offered.isEmpty() || isRemoved() || isTearingDown) break;
+            if (level.hasChunkAt(pos)) insertIntoPod(pos, offered);
         }
-
-        int remaining = stack.getCount();
-        int totalAdded = 0;
-
-        // Try to add to existing pods first (closest to anchor first)
-        for (BlockPos podPos : getPodPositionsByDistance()) {
-            if (remaining <= 0) break;
-
-            if (!level.hasChunkAt(podPos)) continue;
-            BlockEntity be = level.getBlockEntity(podPos);
-            if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod) && !pod.isFull()) {
-                int canAdd = Math.min(remaining, pod.getCapacity() - pod.getStoredCount());
-                if (canAdd > 0) {
-                    ItemStack toAdd = stack.copyWithCount(canAdd);
-                    int added = pod.getBuffer().add(toAdd);
-                    if (added > 0) {
-                        remaining -= added;
-                        totalAdded += added;
-                        pod.markChangedAndSync();
-                    }
-                }
-            }
+        while (!offered.isEmpty() && !isRemoved() && !isTearingDown && podPositions.size() < getMaxPods()) {
+            if (!trySpawnPod(level)) break;
+            int before = offered.getCount();
+            insertIntoPod(podPositions.getLast(), offered);
+            if (offered.getCount() == before) break;
         }
-
-        // Spawn new pods if needed
-        while (remaining > 0 && podPositions.size() < getMaxPods()) {
-            if (!trySpawnPod(level)) {
-                break;
-            }
-
-            BlockPos newPodPos = podPositions.get(podPositions.size() - 1);
-            BlockEntity be = level.getBlockEntity(newPodPos);
-            if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod)) {
-                int canAdd = Math.min(remaining, pod.getCapacity());
-                if (canAdd > 0) {
-                    ItemStack toAdd = stack.copyWithCount(canAdd);
-                    int added = pod.getBuffer().add(toAdd);
-                    if (added > 0) {
-                        remaining -= added;
-                        totalAdded += added;
-                        pod.markChangedAndSync();
-                    }
-                }
-            }
-        }
-
-        // Update fill state after adding items
-        if (totalAdded > 0) {
+        int added = initial - offered.getCount();
+        if (added > 0 && !isRemoved() && !isTearingDown) {
             checkFillStateChange(level, worldPosition, getBlockState());
         }
+        return added;
+    }
 
-        return totalAdded;
+    private void insertIntoPod(BlockPos pos, ItemStack offered) {
+        if (!(level.getBlockEntity(pos) instanceof AbstractStoragePodBlockEntity pod)
+                || !owns(pod) || pod.isRemoved() || pod.isFull()) return;
+        int limit = Math.min(offered.getCount(), pod.getCapacity() - pod.getStoredCount());
+        if (limit <= 0) return;
+        int accepted = pod.getBuffer().add(offered.copyWithCount(limit));
+        if (accepted > 0) {
+            offered.shrink(accepted);
+            pod.markChangedAndSync();
+        }
     }
 
     /**

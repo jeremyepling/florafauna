@@ -1,6 +1,8 @@
 package net.j40climb.florafauna.common.block.mobtransport;
 
 import com.mojang.serialization.Codec;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.j40climb.florafauna.Config;
 import net.j40climb.florafauna.FloraFauna;
@@ -29,6 +31,7 @@ import java.util.*;
 @EventBusSubscriber(modid = FloraFauna.MOD_ID)
 //?}
 public final class MobTransferData extends LevelSavedData {
+    private static final Logger LOGGER = LogUtils.getLogger();
     public static final int OUTPUT_CAPACITY = 32;
     // At most 2 MiB of serialized tickets per output and 1.25 MiB per configured input.
     private static final int MAX_TICKET_BYTES = 64 * 1024;
@@ -55,18 +58,33 @@ public final class MobTransferData extends LevelSavedData {
         }
     }
 
-    private static final Codec<MobTransferData> CODEC = Transfer.CODEC.listOf().fieldOf("transfers").codec()
-            .xmap(MobTransferData::new, data -> List.copyOf(data.transfers.values()));
+    private static final Codec<MobTransferData> CODEC = RecordCodecBuilder.create(b -> b.group(
+            Transfer.CODEC.listOf().fieldOf("transfers").forGetter(data -> List.copyOf(data.transfers.values())),
+            Transfer.CODEC.listOf().optionalFieldOf("quarantine", List.of()).forGetter(data -> data.quarantine)
+    ).apply(b, MobTransferData::new));
     private static final Type<MobTransferData> TYPE = createType("mob_transfers", MobTransferData::new, CODEC);
 
     private final LinkedHashMap<UUID, Transfer> transfers = new LinkedHashMap<>();
     private final Map<Station, Deque<UUID>> queues = new HashMap<>();
     private final Set<UUID> releasing = new HashSet<>();
+    private final Set<UUID> reported = new HashSet<>();
+    // Conflicting legacy records are retained for inspection but never authorize a second payout.
+    private final List<Transfer> quarantine = new ArrayList<>();
 
     private MobTransferData() {}
 
-    private MobTransferData(List<Transfer> saved) {
-        saved.forEach(this::register);
+    private MobTransferData(List<Transfer> saved, List<Transfer> quarantined) {
+        quarantine.addAll(quarantined);
+        saved.forEach(this::importTransfer);
+    }
+
+    private void importTransfer(Transfer transfer) {
+        if (register(transfer)) return;
+        if (!quarantine.contains(transfer) && !transfers.containsValue(transfer)) {
+            LOGGER.warn("Quarantining transport record at {} for {} with missing or conflicting UUID",
+                    transfer.holder(), transfer.ticket().entityTypeId());
+            quarantine.add(transfer);
+        }
     }
 
     public static MobTransferData get(ServerLevel level) {
@@ -134,14 +152,15 @@ public final class MobTransferData extends LevelSavedData {
         } catch (IOException | IllegalStateException invalid) {
             return false;
         }
-        return migrate(station, outputId, ticket);
-    }
-
-    // Older saves may exceed today's limits. Never truncate an existing queue during upgrade.
-    boolean migrate(Station station, UUID outputId, CapturedMobTicket ticket) {
         if (!register(new Transfer(station, Optional.ofNullable(outputId), ticket))) return false;
         setDirty();
         return true;
+    }
+
+    // Older saves may exceed today's limits. Never truncate an existing queue during upgrade.
+    void migrate(Station station, UUID outputId, CapturedMobTicket ticket) {
+        importTransfer(new Transfer(station, Optional.ofNullable(outputId), ticket));
+        setDirty();
     }
 
     boolean handoff(ServerLevel level, Station input, Station output, CapturedMobTicket ticket) {
@@ -175,9 +194,20 @@ public final class MobTransferData extends LevelSavedData {
         try {
             // A portal or a mismatched save may leave the original alive in another level.
             for (ServerLevel world : level.getServer().getAllLevels()) {
-                if (world.getEntity(id) != null) return false;
+                if (world.getEntity(id) != null) {
+                    if (reported.add(id)) LOGGER.warn("Holding passenger {} at {} because its UUID is live in {}",
+                            id, transfer.holder(), world.dimension());
+                    return false;
+                }
             }
-            if (!transfer.ticket().release(level, transfer.holder().pos())) return false;
+            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                    .getOptional(transfer.ticket().entityTypeId()).isEmpty()) {
+                if (reported.add(id)) LOGGER.warn("Holding passenger {} at {} until entity type {} is available",
+                        id, transfer.holder(), transfer.ticket().entityTypeId());
+                return false;
+            }
+            if (!transfer.ticket().release(level, transfer.holder().pos(), id)) return false;
+            reported.remove(id);
             dequeue(transfer.holder(), id);
             transfers.remove(id);
             setDirty();

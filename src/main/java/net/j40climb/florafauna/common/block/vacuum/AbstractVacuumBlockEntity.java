@@ -187,11 +187,26 @@ public abstract class AbstractVacuumBlockEntity extends BlockEntity {
 
             entities++;
             int offered = Math.min(stack.getCount(), remaining);
-            int accepted = storeItems(stack.copyWithCount(offered));
+            // Detach the source before pod placement can notify neighbours. A second collector
+            // or pickup callback must never see an offer already being inserted.
+            ItemStack transfer = stack.copyWithCount(offered);
+            int unoffered = stack.getCount() - offered;
+            item.setItem(ItemStack.EMPTY);
+            int accepted;
+            try {
+                storeItems(transfer);
+            } finally {
+                accepted = offered - transfer.getCount();
+                int left = unoffered + transfer.getCount();
+                if (item.isAlive() && item.getItem().isEmpty()) {
+                    if (left == 0) item.discard();
+                    else item.setItem(stack.copyWithCount(left));
+                } else if (left > 0) {
+                    InventoryDrops.release(server, pos, stack.copyWithCount(left));
+                }
+            }
             if (accepted == 0) continue;
             remaining -= accepted;
-            if (accepted == stack.getCount()) item.discard();
-            else item.setItem(stack.copyWithCount(stack.getCount() - accepted));
 
             var trail = new ItemInputAnimationPayload(item.getId(), worldPosition, getAnimationDuration(),
                     item.getX(), item.getY(), item.getZ());
@@ -200,14 +215,13 @@ public abstract class AbstractVacuumBlockEntity extends BlockEntity {
     }
 
     /**
-     * Stores as much of the offered stack as fits and returns the quantity accepted.
+     * Consumes accepted items in place. The collector returns any remainder to the world.
      */
-    protected int storeItems(ItemStack offered) {
+    protected void storeItems(ItemStack offered) {
         int added = buffer.add(offered);
         if (added > 0) {
             setChanged();
         }
-        return added;
     }
 
     // ==================== STATE MANAGEMENT ====================

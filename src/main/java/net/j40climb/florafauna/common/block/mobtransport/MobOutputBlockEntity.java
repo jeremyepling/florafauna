@@ -72,7 +72,8 @@ public class MobOutputBlockEntity extends MobStationBlockEntity {
     }
 
     public boolean acceptTicket(CapturedMobTicket ticket) {
-        return transfers().store(station(), station().id(), ticket, MobTransferData.OUTPUT_CAPACITY);
+        return level instanceof ServerLevel && !isRemoved() && level.getBlockEntity(worldPosition) == this
+                && transfers().store(station(), station().id(), ticket, MobTransferData.OUTPUT_CAPACITY);
     }
 
     boolean hasCapacity() {

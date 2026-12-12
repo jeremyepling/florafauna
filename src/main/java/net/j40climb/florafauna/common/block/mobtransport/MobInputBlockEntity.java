@@ -243,6 +243,7 @@ public class MobInputBlockEntity extends MobStationBlockEntity {
     }
 
     private boolean captureMob(ServerLevel level, Mob mob, long currentTick) {
+        long revision = pairingRevision;
         CompoundTag nbt = EntityPersistence.save(mob);
 
         // Calculate release delay
@@ -260,7 +261,13 @@ public class MobInputBlockEntity extends MobStationBlockEntity {
                 level.dimension()
         );
 
-        if (!MobCaptureEligibility.isEligible(mob, currentTick) || !buffer.add(ticket)) return false;
+        if (isRemoved() || level.getBlockEntity(worldPosition) != this || mob.level() != level
+                || revision != pairingRevision || getPairedOutput(level) == null
+                || !MobCaptureEligibility.isEligible(mob, currentTick)) return false;
+        for (ServerLevel world : level.getServer().getAllLevels()) {
+            if (MobTransferData.get(world).contains(mob.getUUID())) return false;
+        }
+        if (!buffer.add(ticket)) return false;
         mob.discard();
         MobTransportDialogueEvents.onMobCaptured(level, worldPosition);
         return true;
@@ -381,7 +388,7 @@ public class MobInputBlockEntity extends MobStationBlockEntity {
     }
 
     private void updateVisualState(Level level, BlockPos pos, BlockState state, MobInputState newState) {
-        if (state.getValue(MobInputBlock.STATE) != newState) {
+        if (!isRemoved() && level.getBlockEntity(pos) == this && state.getValue(MobInputBlock.STATE) != newState) {
             level.setBlock(pos, state.setValue(MobInputBlock.STATE, newState), Block.UPDATE_ALL);
         }
     }
