@@ -9,7 +9,7 @@
 
 ## Start your first bond
 
-Look for one of five Resonant Blooms within 100 blocks of world spawn in a new Overworld. These starter flowers appear only once. You can also find wild blooms in plains and forests. Break it, eat one pollen, and use the other with an oak plank and white wool to craft a Cocoon Chamber. Choose **Bind** at the chamber. [Symbiote progression guide](src/main/java/net/j40climb/florafauna/common/symbiote/README.md)
+Look for one of five Resonant Blooms within 100 blocks of world spawn in a new Overworld. These starter flowers appear only once. You can also find wild blooms in plains and forests. Break it, eat one pollen, and use the other with an oak plank and white wool to craft a Cocoon Chamber. Eating pollen a friend harvested also counts as first contact. Choose **Bind** at the chamber. [Symbiote progression guide](src/main/java/net/j40climb/florafauna/common/symbiote/README.md)
 
 **Minecraft Java 1.21.1, 26.1.2, 26.3 and 26.4** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
 
@@ -32,6 +32,16 @@ Picking up Threadroot unlocks these recipes in the recipe book. Each craft uses 
 | Mob Output | 3 planks, 2 wooden fences, 2 copper ingots |
 | Mob Barrier ×4 | 6 iron bars, 2 string |
 | Containment Chamber | 4 iron ingots, 3 glass, 1 copper ingot |
+
+Sneak and mine a Mob Barrier with a pickaxe to recover its filter. Sneak and use a held barrier on a placed one to copy its filter without placing or spending another barrier.
+
+## Storage, travel and death
+
+- Re-pair an intake if you replace its Storage Anchor. Reducing the configured number of slots leaves older stacks available for delivery. If a destination is full, the intake keeps the remaining items.
+- Pair mob stations in the same dimension. Leave a safe exit above the output. If a station disappears, keep its former position loaded and clear a safe space above it so pending passengers can return.
+- Husks respect **keepInventory** and **Curse of Vanishing**. Partial recovery leaves the remainder for the owner. A previous husk can return its items, but only the active restoration husk can restore the bond.
+
+Back up the whole world before upgrading. Existing station queues and husks migrate as their owners and chunks load. See [save ownership and recovery](ARCHITECTURE.md#save-ownership-and-recovery) before rolling back.
 
 ## Development Setup
 

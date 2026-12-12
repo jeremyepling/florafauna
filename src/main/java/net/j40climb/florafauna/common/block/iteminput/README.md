@@ -4,29 +4,14 @@ Living storage intake system that collects dropped items and transfers them to v
 
 ## Overview
 
-Item Inputs collect dropped items from the world, buffer them internally, and transfer them to paired storage containers (chests, barrels). The system prioritizes safety - items are never voided, and full storage causes visible blockage rather than loss.
+Item Inputs and Field Relays collect nearby drops and transfer them through a paired Storage Anchor.
 
-## How It Works
+## How it works
 
-1. **Collection** - Item Input scans for nearby dropped items
-2. **Claiming** - Items are marked as claimed (cannot be picked up by players)
-3. **Animation** - Items visually drift toward the input over ~10-20 ticks
-4. **Absorption** - Item entity removed, stack added to internal buffer
-5. **Transfer** - Buffered items are pushed to paired storage containers
-
-## Item Lifecycle
-
-```
-FREE → CLAIMED → ABSORBED → BUFFERED → STORED
-```
-
-| State | Description |
-|-------|-------------|
-| FREE | Vanilla item on ground |
-| CLAIMED | Cannot be picked up, animating toward input |
-| ABSORBED | Animation complete, entity removed |
-| BUFFERED | Stack stored in input's internal buffer |
-| STORED | Inserted into chest/barrel |
+1. The server takes an offer from the dropped item, inserts what fits and returns the remainder immediately.
+2. A client trail shows collection. The item can already be in storage while the trail is moving.
+3. The intake checks the paired anchor and commits each destination separately. A partial insertion reduces the source stack by the exact accepted count.
+4. A full destination triggers backoff. A full intake leaves uncollected drops on the ground under normal Minecraft despawn rules.
 
 ## Blocks
 
@@ -44,8 +29,8 @@ FREE → CLAIMED → ABSORBED → BUFFERED → STORED
 |---------|---------|-------------|
 | `collectRadius` | 8 blocks | Scan radius for dropped items |
 | `collectIntervalTicks` | 10 ticks | Time between collection scans |
-| `maxItemEntitiesPerCollect` | 8 | Max item entities claimed per cycle |
-| `maxItemsPerCollect` | 64 | Max total items claimed per cycle |
+| `maxItemEntitiesPerCollect` | 8 | Max item entities collected per cycle |
+| `maxItemsPerCollect` | 64 | Max total items collected per cycle |
 | `animationDurationTicks` | 20 ticks | Time for item to animate to input |
 
 ### Buffer
@@ -105,20 +90,11 @@ Item Inputs must be paired to a Storage Anchor to transfer items.
 | Right-click a paired Item Input with an empty hand | Show pairing and buffer status |
 | Shift-right-click a paired Item Input with an empty hand | Unpair from the anchor |
 
-## Transfer API
+A replacement anchor has a new ID. Pair the input again even when the replacement uses the original coordinates.
 
-Uses NeoForge Transfer API for safe item insertion:
-- `ResourceHandler<ItemResource>` for container access
-- `Transaction.openRoot()` for atomic operations
-- Partial inserts committed, remainder kept in buffer
+## Storage and removal
 
-## Safety Rules
-
-- Items are **never voided**
-- Full buffer → stop claiming new items (items stay on ground)
-- Full storage → exponential backoff, items remain buffered
-- Block broken → buffer contents drop to ground
-- Claimed items released if input removed
+The shared transfer code uses each loader’s storage adapter. Reducing the configured capacity preserves existing overflow slots for extraction. Removing an intake releases its remaining contents. The server retries rejected drop spawns in loaded chunks.
 
 ## Verification
 
