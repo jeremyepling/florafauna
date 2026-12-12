@@ -38,7 +38,7 @@ public interface IItemBuffer {
     ItemStack poll();
 
     /**
-     * Peeks at the first non-empty stack without removing it.
+     * Returns the live first stack. A transfer may debit it after acceptance by the destination.
      *
      * @return The first non-empty stack, or EMPTY if buffer is empty
      */

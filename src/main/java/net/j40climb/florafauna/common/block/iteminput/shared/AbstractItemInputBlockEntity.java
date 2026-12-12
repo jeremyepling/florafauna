@@ -7,6 +7,8 @@ import net.j40climb.florafauna.common.block.vacuum.AbstractVacuumBlockEntity;
 import net.j40climb.florafauna.common.block.vacuum.VacuumState;
 import net.j40climb.florafauna.internal.toolkit.inventory.StackTransfer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import java.util.UUID;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -22,7 +24,7 @@ import java.util.List;
  * Abstract base class for item input block entities.
  * Extends AbstractVacuumBlockEntity and adds transfer-to-storage functionality.
  *
- * Item Lifecycle: FREE -> CLAIMED -> ABSORBED -> BUFFERED -> STORED
+ * Item Lifecycle: FREE -> BUFFERED -> STORED
  */
 public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEntity {
     private static final String KEY_PAIRED_ANCHOR = "paired_anchor";
@@ -31,6 +33,7 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
     // Position of paired StorageAnchor (null if not paired)
     @Nullable
     protected BlockPos pairedAnchorPos;
+    @Nullable private UUID pairedAnchorId;
 
     // Tick cooldowns for transfer
     private int transferCooldown = 0;
@@ -114,7 +117,7 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
             if (toTransfer.isEmpty()) break;
 
             int budget = Config.maxItemsPerTransferTick - itemsTransferred;
-            int transferred = transferToDestinations(level, toTransfer, destinations, budget);
+            int transferred = transferToDestinations(level, anchor, toTransfer, destinations, budget);
             if (isRemoved()) return;
             if (transferred > 0) {
                 if (toTransfer.isEmpty()) {
@@ -152,12 +155,13 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
      * @param destinations Available storage destinations
      * @return Number of items transferred
      */
-    protected int transferToDestinations(Level level, ItemStack stack, List<StorageDestination> destinations, int budget) {
+    private int transferToDestinations(Level level, StorageAnchorBlockEntity anchor, ItemStack stack, List<StorageDestination> destinations, int budget) {
         int totalTransferred = 0;
         int remaining = Math.min(stack.getCount(), budget);
 
         for (StorageDestination dest : destinations) {
-            if (remaining <= 0 || isRemoved() || level.getBlockEntity(worldPosition) != this) break;
+            if (remaining <= 0 || isRemoved() || level.getBlockEntity(worldPosition) != this
+                    || getPairedAnchor(level) != anchor) break;
             if (!level.hasChunkAt(dest.pos())) continue;
 
             var handler = dest.getResourceHandler(level, null);
@@ -187,12 +191,21 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
         }
 
         BlockEntity be = level.getBlockEntity(pairedAnchorPos);
-        if (be instanceof StorageAnchorBlockEntity anchor) {
+        if (be instanceof StorageAnchorBlockEntity anchor && !anchor.isRemoved()
+                && anchor.hasInput(worldPosition)
+                && (pairedAnchorId == null || pairedAnchorId.equals(anchor.anchorId()))) {
+            if (pairedAnchorId == null) {
+                // Bind an old coordinate-only link only when both endpoints agree.
+                pairedAnchorId = anchor.anchorId();
+                anchor.setChanged();
+                setChanged();
+            }
             return anchor;
         }
 
         // Anchor was removed, clear the pairing
         pairedAnchorPos = null;
+        pairedAnchorId = null;
         setChanged();
         return null;
     }
@@ -209,12 +222,15 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
             }
         }
 
-        this.pairedAnchorPos = anchorPos;
+        this.pairedAnchorPos = null;
+        pairedAnchorId = null;
 
         // Register with new anchor
-        if (level != null && anchorPos != null) {
+        if (level != null && anchorPos != null && level.hasChunkAt(anchorPos)) {
             BlockEntity be = level.getBlockEntity(anchorPos);
             if (be instanceof StorageAnchorBlockEntity anchor) {
+                pairedAnchorId = anchor.anchorId();
+                pairedAnchorPos = anchorPos.immutable();
                 anchor.pairItemInput(worldPosition);
             }
         }
@@ -233,6 +249,7 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
             }
         }
         pairedAnchorPos = null;
+        pairedAnchorId = null;
         setChanged();
     }
 
@@ -252,7 +269,7 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
 
     @Override
     public void onRemoved() {
-        super.onRemoved(); // Drops buffer contents and releases claimed items
+        super.onRemoved();
         unpairAnchor();
     }
 
@@ -264,6 +281,7 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
 
         if (pairedAnchorPos != null) {
             output.store(KEY_PAIRED_ANCHOR, BlockPos.CODEC, pairedAnchorPos);
+            if (pairedAnchorId != null) output.store("paired_anchor_id", UUIDUtil.CODEC, pairedAnchorId);
         }
 
         output.putInt(KEY_BACKOFF_TICKS, currentBackoff);
@@ -273,6 +291,7 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
 
+        pairedAnchorId = input.read("paired_anchor_id", UUIDUtil.CODEC).orElse(null);
         pairedAnchorPos = input.read(KEY_PAIRED_ANCHOR, BlockPos.CODEC).orElse(null);
         currentBackoff = input.getIntOr(KEY_BACKOFF_TICKS, 0);
     }

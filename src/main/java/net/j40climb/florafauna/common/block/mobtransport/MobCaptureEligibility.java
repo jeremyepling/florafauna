@@ -2,6 +2,8 @@ package net.j40climb.florafauna.common.block.mobtransport;
 
 import net.j40climb.florafauna.Config;
 import net.j40climb.florafauna.common.mobsymbiote.MobSymbioteHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -69,9 +71,12 @@ public final class MobCaptureEligibility {
         }
         // Modded animal menus need not expose their owner. Avoid detaching an inventory while
         // a nearby player can still move its contents through a live menu.
-        for (Player player : mob.level().players()) {
-            if (player.containerMenu != player.inventoryMenu && player.distanceToSqr(mob) <= 16 * 16) {
-                return new EligibilityResult(ExclusionReason.OPEN_INVENTORY);
+        if (mob instanceof AbstractHorse || mob instanceof net.minecraft.world.Container
+                || !"minecraft".equals(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getNamespace())) {
+            for (Player player : mob.level().players()) {
+                if (player.containerMenu != player.inventoryMenu && player.distanceToSqr(mob) <= 16 * 16) {
+                    return new EligibilityResult(ExclusionReason.OPEN_INVENTORY);
+                }
             }
         }
 

@@ -1,6 +1,7 @@
 package net.j40climb.florafauna.common.block.vacuum;
 
 import net.minecraft.world.item.ItemStack;
+import net.j40climb.florafauna.internal.toolkit.inventory.StackTransfer;
 
 /**
  * Utility for transferring items between IItemBuffer implementations.
@@ -25,7 +26,7 @@ public class BufferTransfer {
      * @return Result containing transfer statistics
      */
     public static TransferResult transfer(IItemBuffer source, IItemBuffer destination, int maxItems) {
-        if (source.isEmpty() || destination.isFull()) {
+        if (source == destination || source.isEmpty() || destination.isFull()) {
             return new TransferResult(0, source.isEmpty(), destination.isFull());
         }
 
@@ -45,30 +46,13 @@ public class BufferTransfer {
                 break;
             }
 
-            // Poll the stack from source
-            ItemStack polled = source.poll();
-            if (polled.isEmpty()) {
-                break;
-            }
-
-            // Limit the transfer amount
-            int toTransfer = Math.min(polled.getCount(), remainingLimit);
-            ItemStack transferStack = polled.copyWithCount(toTransfer);
-
-            // Add to destination
-            int added = destination.add(transferStack);
+            int offered = Math.min(stack.getCount(), remainingLimit);
+            int added = StackTransfer.move(offered,
+                    () -> destination.add(stack.copyWithCount(offered)), stack::shrink);
             totalTransferred += added;
             remainingLimit -= added;
+            if (added < offered) break;
 
-            // Handle remainder (items that couldn't be transferred)
-            int remainder = polled.getCount() - added;
-            if (remainder > 0) {
-                // Put remainder back in source
-                ItemStack remainderStack = polled.copyWithCount(remainder);
-                source.add(remainderStack);
-                // Destination is full for this item type
-                break;
-            }
         }
 
         return new TransferResult(totalTransferred, source.isEmpty(), destination.isFull());
@@ -93,7 +77,7 @@ public class BufferTransfer {
      * @return Number of items transferred
      */
     public static int transferOneStack(IItemBuffer source, IItemBuffer destination) {
-        if (source.isEmpty() || destination.isFull()) {
+        if (source == destination || source.isEmpty() || destination.isFull()) {
             return 0;
         }
 
@@ -102,19 +86,6 @@ public class BufferTransfer {
             return 0;
         }
 
-        ItemStack polled = source.poll();
-        if (polled.isEmpty()) {
-            return 0;
-        }
-
-        int added = destination.add(polled.copy());
-
-        // Put remainder back if not all was transferred
-        int remainder = polled.getCount() - added;
-        if (remainder > 0) {
-            source.add(polled.copyWithCount(remainder));
-        }
-
-        return added;
+        return transfer(source, destination, stack.getCount()).itemsTransferred();
     }
 }

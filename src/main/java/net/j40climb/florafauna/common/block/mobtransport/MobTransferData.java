@@ -145,7 +145,7 @@ public final class MobTransferData extends LevelSavedData {
     }
 
     boolean handoff(ServerLevel level, Station input, Station output, CapturedMobTicket ticket) {
-        if (size(output) >= OUTPUT_CAPACITY) return false;
+        if (!queues.containsKey(input) || size(output) >= OUTPUT_CAPACITY) return false;
         for (UUID id : queues.get(input)) {
             Transfer transfer = transfers.get(id);
             if (transfer.ticket() != ticket) continue;
@@ -173,6 +173,10 @@ public final class MobTransferData extends LevelSavedData {
     private boolean release(ServerLevel level, UUID id, Transfer transfer) {
         if (!releasing.add(id)) return false;
         try {
+            // A portal or a mismatched save may leave the original alive in another level.
+            for (ServerLevel world : level.getServer().getAllLevels()) {
+                if (world.getEntity(id) != null) return false;
+            }
             if (!transfer.ticket().release(level, transfer.holder().pos())) return false;
             dequeue(transfer.holder(), id);
             transfers.remove(id);

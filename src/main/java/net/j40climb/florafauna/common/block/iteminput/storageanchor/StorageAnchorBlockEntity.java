@@ -3,6 +3,8 @@ package net.j40climb.florafauna.common.block.iteminput.storageanchor;
 import net.j40climb.florafauna.common.block.iteminput.shared.ContainerScanner;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -31,6 +33,16 @@ import java.util.Set;
  * - Periodically refreshes auto-detected containers
  */
 public class StorageAnchorBlockEntity extends BlockEntity {
+    private UUID anchorId = UUID.randomUUID();
+
+    public UUID anchorId() {
+        return anchorId;
+    }
+
+    public boolean hasInput(BlockPos input) {
+        return pairedItemInputs.contains(input);
+    }
+
     private static final int SCAN_RADIUS = 8;
     private static final int SCAN_INTERVAL_TICKS = 100; // 5 seconds
     private static final String TAG_LINKED = "LinkedContainers";
@@ -211,6 +223,7 @@ public class StorageAnchorBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        output.store("anchor_id", UUIDUtil.CODEC, anchorId);
 
         // Save linked containers using Codec-based serialization
         output.store(TAG_LINKED, StorageDestination.CODEC.listOf(), linkedContainers);
@@ -222,6 +235,7 @@ public class StorageAnchorBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        anchorId = input.read("anchor_id", UUIDUtil.CODEC).orElseGet(UUID::randomUUID);
 
         // Load linked containers
         linkedContainers.clear();
