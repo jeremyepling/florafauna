@@ -27,6 +27,8 @@ import net.minecraft.world.entity.EntityType;
 *///?}
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 //? if >1.21.1 {
 import net.minecraft.world.level.ServerExplosion;
 //?}
@@ -55,6 +57,7 @@ final class MobTransportReleaseGameTests {
 
     static void register(GameTestRegistrar tests) {
         tests.structure("mob_input_rejects_dying_slime", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::dyingSlime);
+        tests.structure("mob_output_cross_dimension_uuid_conflict", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::uuidConflict);
         tests.structure("mob_output_obstructed_exit", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::obstructedExit);
         tests.structure("mob_output_saturation", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::saturation);
         tests.structure("mob_output_retry_fairness", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::fairRetry);
@@ -114,6 +117,50 @@ final class MobTransportReleaseGameTests {
         for (int i = 0; i < Config.releaseCheckIntervalTicks; i++) {
             output.tick(h.getLevel(), output.getBlockPos(), output.getBlockState());
         }
+    }
+
+    private static void uuidConflict(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.MOB_OUTPUT.get());
+        var level = h.getLevel();
+        var other = level.getServer().getLevel(Level.END);
+        require(h, other != null && other != level, "Expected a separate End level");
+        // Allow the disposable End chunk to enter entity tracking without a persistent force-load ticket.
+        other.getChunk(0, 0);
+        h.runAfterDelay(1, () -> {
+            var output = h.getBlockEntity(CENTER, MobOutputBlockEntity.class);
+            var data = MobTransferData.get(level);
+            var conflict = EntityType.COW.create(other, EntitySpawnReason.TRIGGERED);
+            UUID id = conflict.getUUID();
+            conflict.setPos(0.5, 100, 0.5);
+            var exit = new AABB(output.getBlockPos().above()).inflate(1);
+            try {
+                require(h, output.acceptTicket(cow(h, id, 0)), "Could not queue original passenger");
+                require(h, other.addFreshEntity(conflict) && other.getEntity(id) == conflict && conflict.isAlive(),
+                        "Duplicate UUID not visible in the End before release");
+                retry(output, h);
+                require(h, other.getEntity(id) == conflict && conflict.isAlive() && level.getEntity(id) == null
+                                && level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, exit).isEmpty()
+                                && data.contains(id) && output.getPendingReleaseCount() == 1,
+                        "Live UUID in another dimension did not defer delivery with one ticket");
+                conflict.discard();
+                require(h, other.getEntity(id) == null, "Conflicting UUID was not removed");
+                retry(output, h);
+                var released = level.getEntity(id);
+                require(h, released != null && released.isAlive() && Component.literal("Passenger").equals(released.getCustomName())
+                                && !data.contains(id) && output.getPendingReleaseCount() == 0,
+                        "Clearing the conflict did not deliver and retire the original passenger");
+                retry(output, h);
+                var occupants = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, exit);
+                require(h, occupants.size() == 1 && occupants.getFirst() == released && level.getEntity(id) == released
+                                && other.getEntity(id) == null && !data.contains(id) && output.getPendingReleaseCount() == 0,
+                        "Another release interval duplicated or replaced the original passenger");
+            } finally {
+                if (!conflict.isRemoved()) conflict.discard();
+                var passenger = level.getEntity(id);
+                if (passenger != null) passenger.discard();
+            }
+            h.succeed();
+        });
     }
 
     private static void obstructedExit(GameTestHelper h) {
