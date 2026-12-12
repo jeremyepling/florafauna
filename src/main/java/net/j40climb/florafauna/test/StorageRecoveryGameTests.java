@@ -85,14 +85,14 @@ final class StorageRecoveryGameTests {
         tests.structure("pod_nonplayer_removal_preserves_replacement", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::podRemoval);
         tests.test("pod_transactions", StorageRecoveryGameTests::podTransactions);
         tests.test("intake_claim_overflow", StorageRecoveryGameTests::intakeClaimOverflow);
-        tests.test("intake_named_partial_delivery", StorageRecoveryGameTests::namedDelivery);
+        tests.structure("intake_named_partial_delivery", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::namedDelivery);
         tests.test("intake_budgets", StorageRecoveryGameTests::intakeBudgets);
         tests.test("sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
         tests.structure("anchor_distinguishes_mining_from_berry_harvest", SMALL_TEST_ROOM, 100,
                 StorageRecoveryGameTests::blockDropOrigin);
         tests.test("shared_pollen_grants_first_contact", StorageRecoveryGameTests::sharedPollen);
         tests.structure("husk_old_remainder_cannot_restore_new_death", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::repeatDeath);
-        tests.test("husk_respects_inventory_rules", StorageRecoveryGameTests::inventoryRules);
+        tests.structure("husk_respects_inventory_rules", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::inventoryRules);
         tests.test("husk_partial_recovery", StorageRecoveryGameTests::partialRecovery);
         tests.test("husk_rejects_visitor_mining", StorageRecoveryGameTests::huskOwnership);
         tests.test("void_husk_returns_to_cocoon_dimension", StorageRecoveryGameTests::voidHusk);
@@ -287,11 +287,19 @@ final class StorageRecoveryGameTests {
         for (int i = 1; i < chest.getContainerSize(); i++) chest.setItem(i, new ItemStack(Items.STONE, 64));
         chest.setItem(0, namedCopper(59));
         input.getBuffer().add(namedCopper(17));
-        input.tick(h.getLevel(), input.getBlockPos(), input.getBlockState());
+        // Adjacent GameTests deliberately leave loose copper. Exercise only the preloaded source.
+        int radius = Config.collectRadius;
+        try {
+            Config.collectRadius = 0;
+            input.tick(h.getLevel(), input.getBlockPos(), input.getBlockState());
+        } finally {
+            Config.collectRadius = radius;
+        }
         require(h, ItemStack.matches(chest.getItem(0), namedCopper(64))
                         && ItemStack.matches(input.getBuffer().peek(), namedCopper(12))
                         && input.getBuffer().getTotalItemCount() == 12,
-                "Room for five should accept five named copper and leave twelve at the intake");
+                "Expected 64 named copper in chest and 12 in intake, got chest=" + chest.getItem(0)
+                        + ", intake=" + input.getBuffer().getContentsForDrop());
         h.getLevel().destroyBlock(input.getBlockPos(), false);
         expectCopperDrops(h, input.getBlockPos(), 12);
         require(h, input.getBuffer().isEmpty() && ItemStack.matches(chest.getItem(0), namedCopper(64)),
@@ -504,6 +512,8 @@ final class StorageRecoveryGameTests {
         *///?}
         try {
             h.setBlock(CENTER.below(), Blocks.STONE);
+            h.setBlock(CENTER, Blocks.AIR);
+            h.setBlock(CENTER.above(), Blocks.AIR);
             player.setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER)));
             AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA,
                     PlayerSymbioteData.DEFAULT.withSymbioteState(SymbioteState.BONDED_ACTIVE));
@@ -515,7 +525,8 @@ final class StorageRecoveryGameTests {
             HuskDeathHandler.onPlayerDeath(player);
             require(h, ItemStack.matches(player.getInventory().getItem(0), namedCopper(17))
                             && ItemStack.matches(player.getInventory().getItem(1), boots)
-                            && level.isEmptyBlock(h.absolutePos(CENTER)), "keepInventory created duplicate custody");
+                            && level.isEmptyBlock(h.absolutePos(CENTER)), "keepInventory should retain both stacks without a marker, got copper=" + player.getInventory().getItem(0)
+                            + ", boots=" + player.getInventory().getItem(1) + ", marker=" + h.getBlockState(CENTER));
             keepInventory(level, false);
             clearDamageCooldown(player);
             player.hurtServer(h.getLevel(), player.damageSources().generic(), Float.MAX_VALUE);
@@ -748,12 +759,17 @@ final class StorageRecoveryGameTests {
             hardLanding(h, player, landing, false, "grounded sample before takeoff");
             hardLanding(h, player, landing, true, "second landing after delayed takeoff");
 
+            player.setOnGround(true);
             DashPayload.dash(player);
             // Remain on the floor after a level dash, then start an unrelated fall.
             player.setOnGroundWithMovement(true, false, Vec3.ZERO);
             player.doCheckFallDamage(0, 0, 0, true);
-            player.tick();
-            player.tick();
+            // An embedded player is outside the world's entity tick loop, which normally advances tickCount.
+            for (int i = 0; i < 2; i++) {
+                player.tickCount++;
+                player.setOnGround(true);
+                net.j40climb.florafauna.common.symbiote.abilities.SymbioteAbilityEvents.onPlayerTick(player);
+            }
             hardLanding(h, player, landing, true, "grounded dash that never left the floor");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
@@ -773,7 +789,8 @@ final class StorageRecoveryGameTests {
             player.setOnGroundWithMovement(grounded, false, new Vec3(0, -1, 0));
             player.doCheckFallDamage(0, -1, 0, grounded);
         }
-        require(h, (player.getHealth() < 20) == expectDamage, phase + ": health was " + player.getHealth());
+        require(h, (player.getHealth() < 20) == expectDamage, phase + ": health was " + player.getHealth()
+                + ", tick=" + player.tickCount + ", grounded=" + player.onGround());
     }
 
     private static void damageObservations(GameTestHelper h) {
