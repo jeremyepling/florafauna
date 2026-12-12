@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record ItemInputAnimationPayload(
         int entityId,
         BlockPos targetPos,
-        int animationDurationTicks
+        int animationDurationTicks, double x, double y, double z
 ) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ItemInputAnimationPayload> TYPE =
@@ -32,6 +32,9 @@ public record ItemInputAnimationPayload(
                     ByteBufCodecs.VAR_INT, ItemInputAnimationPayload::entityId,
                     BlockPos.STREAM_CODEC, ItemInputAnimationPayload::targetPos,
                     ByteBufCodecs.VAR_INT, ItemInputAnimationPayload::animationDurationTicks,
+                    ByteBufCodecs.DOUBLE, ItemInputAnimationPayload::x,
+                    ByteBufCodecs.DOUBLE, ItemInputAnimationPayload::y,
+                    ByteBufCodecs.DOUBLE, ItemInputAnimationPayload::z,
                     ItemInputAnimationPayload::new
             );
 
@@ -48,7 +51,7 @@ public record ItemInputAnimationPayload(
             ItemInputAnimationTracker.startAnimation(
                     payload.entityId(),
                     payload.targetPos(),
-                    payload.animationDurationTicks()
+                    payload.animationDurationTicks(), payload.x(), payload.y(), payload.z()
             );
         });
     }

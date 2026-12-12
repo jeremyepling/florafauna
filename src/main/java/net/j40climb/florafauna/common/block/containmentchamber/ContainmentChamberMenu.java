@@ -57,6 +57,7 @@ public class ContainmentChamberMenu extends BaseContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int pIndex) {
+        if (!blockEntity.isCurrent(playerIn)) return ItemStack.EMPTY;
         Slot sourceSlot = slots.get(pIndex);
         if (sourceSlot == null || !sourceSlot.hasItem()) return ItemStack.EMPTY;  //EMPTY_ITEM
         ItemStack sourceStack = sourceSlot.getItem();
@@ -90,7 +91,7 @@ public class ContainmentChamberMenu extends BaseContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()),
+        return blockEntity.isCurrent(player) && stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()),
                 player, FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.get());
     }
 }

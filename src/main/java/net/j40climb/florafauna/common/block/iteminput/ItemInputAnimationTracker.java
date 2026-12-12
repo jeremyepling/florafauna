@@ -4,8 +4,6 @@ import net.j40climb.florafauna.FloraFauna;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
@@ -75,22 +73,12 @@ public class ItemInputAnimationTracker {
      * Starts tracking an animation for an item entity.
      * Called from the network payload handler.
      */
-    public static void startAnimation(int entityId, BlockPos targetPos, int durationTicks) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-
-        Entity entity = mc.level.getEntity(entityId);
-        if (entity instanceof ItemEntity itemEntity) {
-            Vec3 startPos = itemEntity.position();
-            long currentTick = mc.level.getGameTime();
-
-            activeAnimations.put(entityId, new AnimationData(
-                    targetPos,
-                    startPos,
-                    currentTick,
-                    durationTicks
-            ));
-        }
+    public static void startAnimation(int entityId, BlockPos targetPos, int durationTicks,
+                                      double x, double y, double z) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        activeAnimations.put(entityId, new AnimationData(targetPos, new Vec3(x, y, z),
+                level.getGameTime(), durationTicks));
     }
 
     /**
@@ -127,7 +115,6 @@ public class ItemInputAnimationTracker {
         Iterator<Map.Entry<Integer, AnimationData>> iterator = activeAnimations.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Integer, AnimationData> entry = iterator.next();
-            int entityId = entry.getKey();
             AnimationData data = entry.getValue();
 
             if (data.isComplete(currentTick)) {
@@ -143,20 +130,9 @@ public class ItemInputAnimationTracker {
                 }
                 iterator.remove();
             } else {
-                // Spawn trail particles during animation
-                Entity entity = mc.level.getEntity(entityId);
-                if (entity instanceof ItemEntity itemEntity) {
-                    float progress = data.getProgress(currentTick);
-                    Vec3 pos = data.getInterpolatedPosition(progress);
-
-                    // Spawn particle along the path
-                    if (currentTick % 2 == 0) { // Every other tick
-                        mc.level.addParticle(ParticleTypes.ENCHANT,
-                                pos.x, pos.y + 0.25, pos.z,
-                                (mc.level.getRandom().nextDouble() - 0.5) * 0.1,
-                                0.05,
-                                (mc.level.getRandom().nextDouble() - 0.5) * 0.1);
-                    }
+                if ((currentTick & 1) == 0) {
+                    Vec3 pos = data.getInterpolatedPosition(data.getProgress(currentTick));
+                    mc.level.addParticle(ParticleTypes.ENCHANT, pos.x, pos.y + 0.25, pos.z, 0, 0.05, 0);
                 }
             }
         }

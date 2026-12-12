@@ -445,7 +445,11 @@ public class FloraFaunaRegistry {
             ATTACHMENT_TYPES.register("player_symbiote_data", () ->
                     AttachmentBuilder.builder(() -> PlayerSymbioteData.DEFAULT)
                             .serialize(PlayerSymbioteData.CODEC.fieldOf("player_symbiote_data"))
-                            .sync(PlayerSymbioteData.STREAM_CODEC)
+                            //? if neoforge {
+                            .sync((holder, recipient) -> holder == recipient, PlayerSymbioteData.STREAM_CODEC)
+                            //?} else {
+                            /*.syncToOwner(PlayerSymbioteData.STREAM_CODEC)
+                            *///?}
                             .copyOnDeath()
                             .build());
 
@@ -453,7 +457,11 @@ public class FloraFaunaRegistry {
             ATTACHMENT_TYPES.register("symbiote_progress", () ->
                     AttachmentBuilder.builder(() -> ProgressSignalTracker.DEFAULT)
                             .serialize(ProgressSignalTracker.CODEC.fieldOf("symbiote_progress"))
-                            .sync(ProgressSignalTracker.STREAM_CODEC)
+                            //? if neoforge {
+                            .sync((holder, recipient) -> holder == recipient, ProgressSignalTracker.STREAM_CODEC)
+                            //?} else {
+                            /*.syncToOwner(ProgressSignalTracker.STREAM_CODEC)
+                            *///?}
                             .copyOnDeath()
                             .build());
 
@@ -461,7 +469,6 @@ public class FloraFaunaRegistry {
             ATTACHMENT_TYPES.register("voice_cooldowns", () ->
                     AttachmentBuilder.builder(() -> VoiceCooldownState.DEFAULT)
                             .serialize(VoiceCooldownState.CODEC.fieldOf("voice_cooldowns"))
-                            .sync(VoiceCooldownState.STREAM_CODEC)
                             .copyOnDeath()
                             .build());
 
@@ -470,7 +477,6 @@ public class FloraFaunaRegistry {
             ATTACHMENT_TYPES.register("claimed_item_data", () ->
                     AttachmentBuilder.builder(() -> ClaimedItemData.DEFAULT)
                             .serialize(ClaimedItemData.CODEC.fieldOf("claimed_item_data"))
-                            .sync(ClaimedItemData.STREAM_CODEC)
                             .build());
 
     // Block drop tracking (marks items that came from block breaking)
@@ -478,7 +484,6 @@ public class FloraFaunaRegistry {
             ATTACHMENT_TYPES.register("block_drop_data", () ->
                     AttachmentBuilder.builder(() -> BlockDropData.DEFAULT)
                             .serialize(BlockDropData.CODEC.fieldOf("block_drop_data"))
-                            .sync(BlockDropData.STREAM_CODEC)
                             .build());
 
     // Mob symbiote attachment (for marking mobs as bonded for capture)

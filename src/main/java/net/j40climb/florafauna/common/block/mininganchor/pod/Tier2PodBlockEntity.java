@@ -2,12 +2,10 @@ package net.j40climb.florafauna.common.block.mininganchor.pod;
 
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.Containers;
-import net.minecraft.world.entity.player.Player;
+import net.j40climb.florafauna.common.block.vacuum.InventoryDrops;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +24,7 @@ public class Tier2PodBlockEntity extends AbstractStoragePodBlockEntity {
     }
 
     @Override
-    protected void onBlockBroken(Level level, BlockPos pos, @Nullable Player player) {
+    protected void releaseContents(ServerLevel server) {
         // Drop as item with contents preserved (like shulker box)
         ItemStack podItem = new ItemStack(FloraFaunaRegistry.TIER2_POD.get());
 
@@ -43,7 +41,7 @@ public class Tier2PodBlockEntity extends AbstractStoragePodBlockEntity {
         }
 
         // Drop the item
-        Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, podItem);
+        InventoryDrops.release(server, worldPosition, podItem);
     }
 
     /**
@@ -53,7 +51,11 @@ public class Tier2PodBlockEntity extends AbstractStoragePodBlockEntity {
         PodContents contents = itemStack.get(FloraFaunaRegistry.POD_CONTENTS.get());
         if (contents != null && !contents.isEmpty()) {
             for (ItemStack stack : contents.items()) {
-                podBuffer.add(stack.copy());
+                ItemStack remainder = stack.copy();
+                podBuffer.add(remainder);
+                if (!remainder.isEmpty() && level instanceof ServerLevel server) {
+                    InventoryDrops.release(server, worldPosition, remainder);
+                }
             }
             setChanged();
         }

@@ -27,7 +27,7 @@ abstract class ServerPlayerAdaptationMixin {
     @WrapMethod(method = "checkFallDamage")
     private void florafauna$landAfterDash(double dy, boolean onGround, BlockState state, BlockPos pos,
                                           Operation<Void> original) {
-        if (!onGround || !DashPayload.consumeLanding((ServerPlayer) (Object) this)) {
+        if (!DashPayload.consumeLanding((ServerPlayer) (Object) this, onGround)) {
             original.call(dy, onGround, state, pos);
             return;
         }
@@ -42,7 +42,7 @@ abstract class ServerPlayerAdaptationMixin {
 /*    @WrapMethod(method = "doCheckFallDamage")
     private void florafauna$landAfterDash(double dx, double dy, double dz, boolean onGround,
                                           Operation<Void> original) {
-        if (!onGround || !DashPayload.consumeLanding((ServerPlayer) (Object) this)) {
+        if (!DashPayload.consumeLanding((ServerPlayer) (Object) this, onGround)) {
             original.call(dx, dy, dz, onGround);
             return;
         }

@@ -23,6 +23,26 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 @EventBusSubscriber(modid = FloraFauna.MOD_ID)
 //?}
 public class BlockDropEvents {
+    //? if neoforge {
+    @SubscribeEvent
+    public static void onLoad(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel server) {
+            releaseLegacyClaim(event.getEntity(), server);
+        }
+    }
+    //?}
+
+    /** Old saves can contain a pickup delay whose collector no longer exists. */
+    public static void releaseLegacyClaim(net.minecraft.world.entity.Entity entity,
+                                          net.minecraft.server.level.ServerLevel level) {
+        if (entity instanceof ItemEntity item &&
+                net.j40climb.florafauna.platform.AttachmentAccess.existing(item, FloraFaunaRegistry.CLAIMED_ITEM_DATA)
+                        .filter(ClaimedItemData::claimed).isPresent()) {
+            net.j40climb.florafauna.platform.AttachmentAccess.remove(item, FloraFaunaRegistry.CLAIMED_ITEM_DATA);
+            item.setPickUpDelay(0);
+        }
+    }
+
 
     /**
      * Tags all items dropped from block breaking with BlockDropData.

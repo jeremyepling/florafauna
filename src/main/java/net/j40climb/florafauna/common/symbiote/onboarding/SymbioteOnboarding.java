@@ -70,6 +70,8 @@ public final class SymbioteOnboarding {
     }
 
     public static void onPrepared(ServerPlayer player) {
+        // Pollen shared by another player is also a first encounter.
+        if (!hasBloomContact(player)) ProgressSignalUpdater.recordObservation(player, BLOOM_CONTACT);
         if (hasBloomContact(player) && !net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA)
                 .symbioteState().isBonded()) {
             SymbioteVoiceService.forceSpeakUnbonded(player, "symbiote.onboarding.chamber_hint");

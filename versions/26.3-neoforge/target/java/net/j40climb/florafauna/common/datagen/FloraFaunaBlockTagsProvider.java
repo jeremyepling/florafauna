@@ -120,7 +120,13 @@ public class FloraFaunaBlockTagsProvider extends BlockTagsProvider {
         this.tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(FloraFaunaRegistry.SLIME_GRATE.key())
                 .add(FloraFaunaRegistry.HUSK.key())
-                .add(FloraFaunaRegistry.STORAGE_ANCHOR.key());
+                .add(FloraFaunaRegistry.STORAGE_ANCHOR.key())
+                .add(FloraFaunaRegistry.FIELD_RELAY.key())
+                .add(FloraFaunaRegistry.COCOON_CHAMBER.key())
+                .add(FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.key())
+                .add(FloraFaunaRegistry.TIER1_MINING_ANCHOR.key())
+                .add(FloraFaunaRegistry.TIER2_MINING_ANCHOR.key())
+                .add(FloraFaunaRegistry.TIER2_POD.key());
 
         // Mineable with axe (organic/wood-like)
         this.tag(BlockTags.MINEABLE_WITH_AXE)

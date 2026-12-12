@@ -22,7 +22,8 @@ public enum DashPayload implements CustomPacketPayload {
     INSTANCE;
 
     // A transient grant belongs to this player entity and this dash only.
-    private static final Map<ServerPlayer, Integer> DASH_START_TICKS = new WeakHashMap<>();
+    private record Launch(int tick, boolean airborne) {}
+    private static final Map<ServerPlayer, Launch> DASH_START_TICKS = new WeakHashMap<>();
 
     public static final Type<DashPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, "dash_payload"));
     public static final StreamCodec<ByteBuf, DashPayload> STREAM_CODEC = StreamCodec.unit(INSTANCE);
@@ -41,20 +42,30 @@ public enum DashPayload implements CustomPacketPayload {
         player.setDeltaMovement(player.getViewVector(1.0F).scale(3.0));
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
         player.resetFallDistance();
-        DASH_START_TICKS.put(player, player.tickCount);
+        DASH_START_TICKS.put(player, new Launch(player.tickCount, !player.onGround()));
     }
 
-    public static boolean consumeLanding(ServerPlayer player) {
-        return DASH_START_TICKS.remove(player) != null;
+    /** A grounded packet sent before the impulse arrives cannot spend the landing. */
+    public static boolean consumeLanding(ServerPlayer player, boolean onGround) {
+        Launch launch = DASH_START_TICKS.get(player);
+        if (launch == null) return false;
+        if (!launch.airborne()) {
+            if (player.tickCount - launch.tick() >= 2) DASH_START_TICKS.remove(player);
+            else if (!onGround) DASH_START_TICKS.put(player, new Launch(launch.tick(), true));
+            return false;
+        }
+        return onGround && DASH_START_TICKS.remove(player) != null;
     }
 
     public static void expireLanding(ServerPlayer player) {
-        Integer start = DASH_START_TICKS.get(player);
-        if (start == null) return;
-        // Allow a grounded launch to leave the ledge before its first movement update.
-        if ((player.onGround() && player.tickCount - start > 2) || player.isInLiquid()
-                || player.onClimbable() || player.isPassenger() || player.getAbilities().flying) {
+        Launch launch = DASH_START_TICKS.get(player);
+        if (launch == null) return;
+        if (player.isInLiquid() || player.onClimbable() || player.isPassenger() || player.getAbilities().flying
+                || player.tickCount - launch.tick() > 1200
+                || (player.onGround() && (launch.airborne() || player.tickCount - launch.tick() >= 2))) {
             DASH_START_TICKS.remove(player);
+        } else if (!player.onGround() && !launch.airborne()) {
+            DASH_START_TICKS.put(player, new Launch(launch.tick(), true));
         }
     }
 

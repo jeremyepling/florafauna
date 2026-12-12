@@ -108,7 +108,7 @@ public final class ClientSetup implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(OpenCocoonScreenPayload.TYPE, (payload, context) ->
                 Minecraft.getInstance().setScreen(new CocoonChamberScreen(payload.chamberPos())));
         ClientPlayNetworking.registerGlobalReceiver(ItemInputAnimationPayload.TYPE, (payload, context) ->
-                ItemInputAnimationTracker.startAnimation(payload.entityId(), payload.targetPos(), payload.animationDurationTicks()));
+                ItemInputAnimationTracker.startAnimation(payload.entityId(), payload.targetPos(), payload.animationDurationTicks(), payload.x(), payload.y(), payload.z()));
         ClientPlayNetworking.registerGlobalReceiver(AnchorFillStatePayload.TYPE, (payload, context) -> {
             var player = context.player();
             var data = AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA);

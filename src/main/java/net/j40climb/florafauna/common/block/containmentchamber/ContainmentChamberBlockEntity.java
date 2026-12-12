@@ -9,9 +9,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.Containers;
+import net.j40climb.florafauna.common.block.vacuum.InventoryDrops;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * Block entity for the Symbiote Containment Chamber.
  * Stores a symbiote item and feeding items to unlock abilities on the symbiote.
  * Slot 0: Symbiote item
- * Slots 1-9: Feeding items
+ * Slot 1: Feeding items
  */
 public class ContainmentChamberBlockEntity extends BlockEntity implements MenuProvider {
     public final ItemStacksResourceHandler handler = new ItemStacksResourceHandler(2) {
@@ -55,8 +54,7 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
         protected void onContentsChanged(int index, ItemStack previousContents) {
             super.onContentsChanged(index, previousContents);
             setChanged();
-            assert level != null;
-            if (!level.isClientSide()) {
+            if (!draining && level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
             }
         }
@@ -66,7 +64,7 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
             if (index == 0) {
                 return 1;
             }
-            return 64;
+            return resource.isEmpty() ? 64 : resource.getMaxStackSize();
         }
     };
 
@@ -120,16 +118,24 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
     }
     *///?}
 
-    public void drops() {
-        SimpleContainer inventory = new SimpleContainer(this.handler.size());
-        for (int i = 0; i < this.handler.size(); i++) {
-            int amount = this.handler.getAmountAsInt(i);
-            inventory.setItem(i, this.handler.getResource(i).toStack(amount));
-        }
+    private boolean draining;
 
-        Containers.dropContents(this.level, this.worldPosition, inventory);
+    public boolean isCurrent(Player player) {
+        return !draining && !isRemoved() && level != null && level == player.level()
+                && level.getBlockEntity(worldPosition) == this;
     }
 
+    public void drops() {
+        if (draining || !(level instanceof net.minecraft.server.level.ServerLevel server)) return;
+        draining = true;
+        for (int i = 0; i < handler.size(); i++) {
+            int amount = handler.getAmountAsInt(i);
+            if (amount == 0) continue;
+            ItemStack stack = handler.getResource(i).toStack(amount);
+            handler.set(i, ItemResource.EMPTY, 0);
+            InventoryDrops.release(server, worldPosition, stack);
+        }
+    }
 //? if >1.21.1 {
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
@@ -158,7 +164,7 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        return new CompoundTag();
     }
 
     @Nullable

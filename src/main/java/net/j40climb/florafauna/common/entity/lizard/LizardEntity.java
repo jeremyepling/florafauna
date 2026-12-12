@@ -46,7 +46,7 @@ public class LizardEntity extends AbstractChestedHorse {
         this.goalSelector.addGoal(1, new RunAroundLikeCrazyGoal(this, 1.2));
 
         // Priority 2: Breed with other lizards
-        this.goalSelector.addGoal(2, new BreedGoal(this, 1.0, AbstractChestedHorse.class));
+        this.goalSelector.addGoal(2, new BreedGoal(this, 1.0, LizardEntity.class));
 
         // Priority 3: Tempted by glow berries
         this.goalSelector.addGoal(3, new TemptGoal(this, 1.25,
@@ -80,6 +80,11 @@ public class LizardEntity extends AbstractChestedHorse {
         if (this.level().isClientSide()) {
             this.setupAnimationStates();
         }
+    }
+
+    @Override
+    public boolean canMate(Animal partner) {
+        return partner instanceof LizardEntity other && other != this && canParent() && other.canParent();
     }
 
     @Nullable

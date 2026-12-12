@@ -11,6 +11,8 @@ import net.j40climb.florafauna.common.symbiote.voice.VoiceTier;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.j40climb.florafauna.setup.FloraFaunaTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import java.util.UUID;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,7 +67,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
 
     @Override
     protected boolean collectBlockDropsOnly() {
-        return true; // Mining anchors only collect block drops
+        return Config.miningAnchorBlockDropsOnly;
     }
 
     // ==================== ABSTRACT METHODS ====================
@@ -88,30 +90,32 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
      */
     protected abstract int getPodCapacity();
 
-    /**
-     * Resolves a pod's contents during anchor teardown.
-     * Tier 1: Spills items in tight radius around pod position
-     * Tier 2: Converts pod to item with contents preserved
-     *
-     * @param podPos The position of the pod to resolve
-     */
-    protected abstract void resolvePodContents(BlockPos podPos);
+    private UUID anchorId = UUID.randomUUID();
 
-    // ==================== TEARDOWN ====================
+    public UUID anchorId() {
+        return anchorId;
+    }
 
-    /**
-     * Returns true if this anchor is currently tearing down.
-     * Pods should check this to prevent double item drops.
-     */
-    public boolean isTearingDown() {
-        return isTearingDown;
+    @Override
+    protected int getCollectRadius() {
+        return Config.miningAnchorCollectRadius;
+    }
+
+    @Override
+    protected int getCollectInterval() {
+        return Config.miningAnchorCollectInterval;
+    }
+
+    private boolean owns(BlockEntity be) {
+        return be instanceof AbstractStoragePodBlockEntity pod && pod.getBlockState().is(getPodBlock())
+                && pod.belongsTo(worldPosition, anchorId);
     }
 
     // ==================== CAPACITY CALCULATION ====================
 
     /**
      * Returns the total potential capacity across all possible pods.
-     * Based on max pods × pod capacity, not just existing pods.
+     * Based on max pods Ã— pod capacity, not just existing pods.
      */
     public int getMaxCapacity() {
         return getMaxPods() * getPodCapacity();
@@ -126,7 +130,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
         if (level != null) {
             for (BlockPos podPos : podPositions) {
                 BlockEntity be = level.getBlockEntity(podPos);
-                if (be instanceof AbstractStoragePodBlockEntity pod) {
+                if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod)) {
                     count += pod.getStoredCount();
                 }
             }
@@ -138,6 +142,11 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
      * Returns the current fill state based on stored vs max capacity.
      */
     public AnchorFillState getFillState() {
+        if (level != null && podPositions.size() >= getMaxPods()
+                && podPositions.stream().allMatch(pos -> level.getBlockEntity(pos)
+                        instanceof AbstractStoragePodBlockEntity pod && owns(pod) && pod.isFull())) {
+            return AnchorFillState.FULL;
+        }
         return AnchorFillState.fromFillRatio(getStoredCount(), getMaxCapacity());
     }
 
@@ -168,8 +177,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
     protected boolean trySpawnPod(Level level) {
         BlockPos nextPos = findNextPodPosition(level);
         if (nextPos != null) {
-            spawnPod(level, nextPos);
-            return true;
+            return spawnPod(level, nextPos);
         }
         return false;
     }
@@ -249,24 +257,17 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
     /**
      * Spawns a pod at the given position.
      */
-    protected void spawnPod(Level level, BlockPos pos) {
-        Block podBlock = getPodBlock();
-        if (podBlock != null) {
-            level.setBlock(pos, podBlock.defaultBlockState(), Block.UPDATE_ALL);
-            podPositions.add(pos);
-            setChanged();
-
-            // Link pod to anchor
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof AbstractStoragePodBlockEntity pod) {
-                pod.setParentAnchor(worldPosition);
-            }
-        }
+    protected boolean spawnPod(Level level, BlockPos pos) {
+        Block block = getPodBlock();
+        if (block == null || !level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_ALL)
+                || !(level.getBlockEntity(pos) instanceof AbstractStoragePodBlockEntity pod)
+                || !pod.getBlockState().is(block) || isRemoved() || isTearingDown) return false;
+        pod.attach(worldPosition, anchorId);
+        podPositions.add(pos.immutable());
+        setChanged();
+        return true;
     }
 
-    /**
-     * Checks for fill state changes and triggers events.
-     */
     protected void checkFillStateChange(Level level, BlockPos pos, BlockState state) {
         AnchorFillState newFillState = getFillState();
 
@@ -339,7 +340,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
             if (remaining <= 0) break;
 
             BlockEntity be = level.getBlockEntity(podPos);
-            if (be instanceof AbstractStoragePodBlockEntity pod && !pod.isFull()) {
+            if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod) && !pod.isFull()) {
                 int canAdd = Math.min(remaining, pod.getCapacity() - pod.getStoredCount());
                 if (canAdd > 0) {
                     ItemStack toAdd = stack.copyWithCount(canAdd);
@@ -361,7 +362,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
 
             BlockPos newPodPos = podPositions.get(podPositions.size() - 1);
             BlockEntity be = level.getBlockEntity(newPodPos);
-            if (be instanceof AbstractStoragePodBlockEntity pod) {
+            if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod)) {
                 int canAdd = Math.min(remaining, pod.getCapacity());
                 if (canAdd > 0) {
                     ItemStack toAdd = stack.copyWithCount(canAdd);
@@ -391,7 +392,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
 
         for (BlockPos podPos : podPositions) {
             BlockEntity be = level.getBlockEntity(podPos);
-            if (be instanceof AbstractStoragePodBlockEntity pod) {
+            if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod)) {
                 pod.getBuffer().clear();
                 pod.markChangedAndSync();
             }
@@ -409,7 +410,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
      * @param podPos The position of the removed pod
      */
     public void onPodRemoved(BlockPos podPos) {
-        podPositions.remove(podPos);
+        if (isTearingDown || !podPositions.remove(podPos)) return;
         setChanged();
 
         // Update fill state immediately when a pod is removed
@@ -446,50 +447,18 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
 
     @Override
     public void onRemoved() {
-        super.onRemoved(); // Drops anchor buffer contents
-
-        if (level == null || level.isClientSide()) {
-            podPositions.clear();
-            return;
-        }
-
-        // Set flag FIRST - pods will check this to prevent double drops
+        if (isTearingDown || !(level instanceof ServerLevel)) return;
         isTearingDown = true;
-
-        // 1. Clear waypoints for all players with this anchor
+        super.onRemoved();
+        sendTeardownDialogue();
         clearWaypointsForAllPlayers();
 
-        // 2. Send teardown dialogue
-        sendTeardownDialogue();
-
-        // 3. Resolve all pods (tier-specific behavior)
-        for (BlockPos podPos : new ArrayList<>(podPositions)) {
-            resolvePod(podPos);
+        // Recheck the reciprocal link immediately before each mutation. The pod's
+        // own removal hook is the only path that packs or spills its inventory.
+        for (BlockPos pos : List.copyOf(podPositions)) {
+            if (owns(level.getBlockEntity(pos))) level.removeBlock(pos, false);
         }
-
         podPositions.clear();
-    }
-
-    /**
-     * Removes a pod and resolves its contents during teardown.
-     * The anchor is responsible for item resolution - the pod block
-     * will NOT spill items because isTearingDown is true.
-     */
-    protected void resolvePod(BlockPos podPos) {
-        if (level == null) return;
-
-        BlockEntity be = level.getBlockEntity(podPos);
-        if (be instanceof AbstractStoragePodBlockEntity pod) {
-            // Resolve contents BEFORE removing block (tier-specific)
-            resolvePodContents(podPos);
-
-            // Clear pod buffer (items already resolved)
-            pod.getBuffer().clear();
-        }
-
-        // Remove the pod block - triggers playerWillDestroy on pod,
-        // but pod will check isTearingDown and skip its own item handling
-        level.removeBlock(podPos, false);
     }
 
     /**
@@ -568,12 +537,14 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        output.store("anchor_id", UUIDUtil.CODEC, anchorId);
         output.store(KEY_POD_POSITIONS, BlockPos.CODEC.listOf(), podPositions);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        anchorId = input.read("anchor_id", UUIDUtil.CODEC).orElseGet(UUID::randomUUID);
         podPositions.clear();
         podPositions.addAll(input.read(KEY_POD_POSITIONS, BlockPos.CODEC.listOf()).orElse(List.of()));
     }

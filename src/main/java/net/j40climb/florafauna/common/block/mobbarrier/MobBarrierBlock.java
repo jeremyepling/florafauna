@@ -124,6 +124,10 @@ public class MobBarrierBlock extends BaseEntityBlock {
     private InteractionResult useWithItem(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hitResult) {
 *///?}
+        return copyToHeldItem(level, pos, player, stack);
+    }
+
+    InteractionResult copyToHeldItem(Level level, BlockPos pos, Player player, ItemStack stack) {
         if (player.isShiftKeyDown() && stack.is(FloraFaunaRegistry.MOB_BARRIER.asItem())) {
             if (!level.isClientSide()) {
                 MobBarrierConfig placedConfig = getConfigAtPos(level, pos);

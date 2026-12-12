@@ -23,7 +23,7 @@ public class ItemBuffer implements IItemBuffer {
     private static final StackInsertion<ItemStack> INSERTION = new StackInsertion<>(
             ItemStack::isEmpty, ItemStack::isSameItemSameComponents, ItemStack::getCount);
 
-    private final NonNullList<ItemStack> stacks;
+    private NonNullList<ItemStack> stacks;
     private final int maxStacks;
 
     /**
@@ -57,7 +57,7 @@ public class ItemBuffer implements IItemBuffer {
         }
 
         // Check if we can merge with existing stacks
-        for (ItemStack existing : stacks) {
+        for (ItemStack existing : writableSlots()) {
             if (existing.isEmpty()) {
                 return true; // Found empty slot
             }
@@ -83,7 +83,7 @@ public class ItemBuffer implements IItemBuffer {
             return 0;
         }
 
-        int added = (int) INSERTION.mergeThenFill(stacks, stack, stack.getCount(), stack.getMaxStackSize(),
+        int added = (int) INSERTION.mergeThenFill(writableSlots(), stack, stack.getCount(), stack.getMaxStackSize(),
                 (slot, amount) -> stacks.get(slot).grow(amount),
                 (slot, amount) -> stacks.set(slot, stack.copyWithCount(amount)));
         stack.shrink(added);
@@ -158,7 +158,7 @@ public class ItemBuffer implements IItemBuffer {
      */
     @Override
     public boolean isFull() {
-        for (ItemStack stack : stacks) {
+        for (ItemStack stack : writableSlots()) {
             if (stack.isEmpty()) {
                 return false;
             }
@@ -262,6 +262,12 @@ public class ItemBuffer implements IItemBuffer {
 
     // ==================== SERIALIZATION ====================
 
+    // Existing saves may exceed today's configured intake limit. Those slots
+    // are read-only for insertion, but remain visible to transfer and teardown.
+    private List<ItemStack> writableSlots() {
+        return stacks.size() == maxStacks ? stacks : stacks.subList(0, maxStacks);
+    }
+
     private static final String KEY_ITEMS = "buffer_items";
 
     /**
@@ -275,9 +281,9 @@ public class ItemBuffer implements IItemBuffer {
      * Loads buffer contents using ValueInput.
      */
     public void deserialize(ValueInput input) {
-        clear();
         List<ItemStack> loaded = input.read(KEY_ITEMS, ItemStack.OPTIONAL_CODEC.listOf()).orElse(List.of());
-        for (int i = 0; i < Math.min(loaded.size(), stacks.size()); i++) {
+        stacks = NonNullList.withSize(Math.max(maxStacks, loaded.size()), ItemStack.EMPTY);
+        for (int i = 0; i < loaded.size(); i++) {
             stacks.set(i, loaded.get(i));
         }
     }

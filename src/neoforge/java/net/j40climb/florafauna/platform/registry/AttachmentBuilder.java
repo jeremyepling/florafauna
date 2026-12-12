@@ -26,6 +26,13 @@ public final class AttachmentBuilder {
             return this;
         }
 
+        public LegacyBuilder<T> sync(java.util.function.BiPredicate<net.neoforged.neoforge.attachment.IAttachmentHolder,
+                net.minecraft.server.level.ServerPlayer> predicate,
+                net.minecraft.network.codec.StreamCodec<? super net.minecraft.network.RegistryFriendlyByteBuf, T> codec) {
+            delegate.sync(predicate, codec);
+            return this;
+        }
+
         public LegacyBuilder<T> copyOnDeath() {
             delegate.copyOnDeath();
             return this;

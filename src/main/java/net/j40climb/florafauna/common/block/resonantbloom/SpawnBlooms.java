@@ -26,23 +26,6 @@ public final class SpawnBlooms {
     public static List<BlockPos> place(ServerLevel level, BlockPos spawn) {
         var random = RandomSource.create(level.getSeed() ^ spawn.asLong());
         double rotation = random.nextDouble() * Math.TAU;
-        List<List<Column>> sectors = new ArrayList<>(COUNT);
-        for (int i = 0; i < COUNT; i++) {
-            sectors.add(new ArrayList<>());
-        }
-        for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-            for (int dx = -RADIUS; dx <= RADIUS; dx++) {
-                int distanceSquared = dx * dx + dz * dz;
-                if (distanceSquared == 0 || distanceSquared > RADIUS * RADIUS) {
-                    continue;
-                }
-                double bearing = Math.atan2(dz, dx) - rotation;
-                double angle = bearing - Math.floor(bearing / Math.TAU) * Math.TAU;
-                int sector = Math.min((int) (angle / SECTOR_ANGLE), COUNT - 1);
-                sectors.get(sector).add(new Column(dx, dz));
-            }
-        }
-
         var bloom = FloraFaunaRegistry.RESONANT_BLOOM.get().defaultBlockState();
         List<BlockPos> positions = new ArrayList<>(COUNT);
         for (int i = 0; i < COUNT; i++) {
@@ -50,7 +33,16 @@ public final class SpawnBlooms {
             int distance = 24 + 15 * i + random.nextInt(10);
             double targetX = Math.cos(angle) * distance;
             double targetZ = Math.sin(angle) * distance;
-            List<Column> columns = sectors.get(i);
+            // Probe a bounded neighborhood around each distinct target instead of
+            // generating every chunk in a 100-block radius on unsuitable terrain.
+            List<Column> columns = new ArrayList<>();
+            int x = (int) Math.round(targetX);
+            int z = (int) Math.round(targetZ);
+            for (int dx = x - 5; dx <= x + 5; dx++) {
+                for (int dz = z - 5; dz <= z + 5; dz++) {
+                    if (dx * dx + dz * dz <= RADIUS * RADIUS) columns.add(new Column(dx, dz));
+                }
+            }
             columns.sort(Comparator.comparingDouble(column -> column.distanceSquared(targetX, targetZ)));
             BlockPos position = placeInSector(level, spawn, bloom, columns);
             if (position != null) {

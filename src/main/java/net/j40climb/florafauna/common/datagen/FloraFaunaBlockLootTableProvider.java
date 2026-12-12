@@ -46,7 +46,7 @@ public class FloraFaunaBlockLootTableProvider extends BlockLootSubProvider {
         // Feral pods drop nothing - items spill on break (handled in block code)
         add(FloraFaunaRegistry.TIER1_POD.get(), noDrop());
         // Hardened pods drop themselves with inventory (handled in block code)
-        dropSelf(FloraFaunaRegistry.TIER2_POD.get());
+        add(FloraFaunaRegistry.TIER2_POD.get(), noDrop());
 
         // Mob Transport System blocks
         dropSelf(FloraFaunaRegistry.MOB_INPUT.get());

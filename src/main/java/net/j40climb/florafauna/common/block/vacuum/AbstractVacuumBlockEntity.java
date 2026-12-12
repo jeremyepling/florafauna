@@ -10,8 +10,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Containers;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -36,7 +34,7 @@ import java.util.List;
  * Abstract base class for vacuum-type block entities that collect nearby items.
  * Handles the collection and absorption phases of item processing.
  *
- * Item Lifecycle: FREE -> CLAIMED -> ABSORBED -> BUFFERED
+ * Server storage is immediate. Only the cosmetic trail is delayed.
  *
  * Subclasses can override behavior or add additional processing phases.
  */
@@ -67,15 +65,19 @@ public abstract class AbstractVacuumBlockEntity extends BlockEntity {
             return;
         }
 
-        // Run collection phase
-        tickCollection(level, pos);
-
-        // Run absorption phase
-        tickAbsorption(level);
-
-        // Subclasses implement additional processing
-        tickProcessing(level, pos, state);
+        if (processing || removed || isRemoved()) return;
+        processing = true;
+        try {
+            tickCollection(level, pos);
+            if (!removed && !isRemoved()) tickProcessing(level, pos, getBlockState());
+        } finally {
+            processing = false;
+            if (removed) drain();
+        }
     }
+
+    private boolean processing;
+    private boolean removed;
 
     /**
      * Called after collection and absorption. Subclasses implement their specific processing.
@@ -174,103 +176,26 @@ public abstract class AbstractVacuumBlockEntity extends BlockEntity {
 
         List<ItemEntity> nearbyItems = level.getEntitiesOfClass(ItemEntity.class, scanArea);
 
-        int claimedEntities = 0;
-        int claimedItems = 0;
+        int entities = 0;
+        int remaining = getMaxItemsPerCollect();
+        for (ItemEntity item : nearbyItems) {
+            if (entities >= getMaxEntitiesPerCollect() || remaining <= 0 || removed || isRemoved()) break;
+            if (!item.isAlive() || !(level instanceof ServerLevel server)) continue;
+            BlockDropEvents.releaseLegacyClaim(item, server);
+            ItemStack stack = item.getItem();
+            if (!shouldCollectItem(item) || !buffer.canAccept(stack)) continue;
 
-        for (ItemEntity itemEntity : nearbyItems) {
-            if (claimedEntities >= getMaxEntitiesPerCollect()) {
-                break;
-            }
-            if (claimedItems >= getMaxItemsPerCollect()) {
-                break;
-            }
+            entities++;
+            int offered = Math.min(stack.getCount(), remaining);
+            int accepted = storeItems(stack.copyWithCount(offered));
+            if (accepted == 0) continue;
+            remaining -= accepted;
+            if (accepted == stack.getCount()) item.discard();
+            else item.setItem(stack.copyWithCount(stack.getCount() - accepted));
 
-            // Skip already claimed items
-            ClaimedItemData existingData = net.j40climb.florafauna.platform.AttachmentAccess.get(itemEntity, FloraFaunaRegistry.CLAIMED_ITEM_DATA);
-            if (existingData.claimed()) {
-                continue;
-            }
-
-            // Apply subclass filter
-            if (!shouldCollectItem(itemEntity)) {
-                continue;
-            }
-
-            // Skip items that can't fit in buffer
-            if (!buffer.canAccept(itemEntity.getItem())) {
-                continue;
-            }
-
-            // Claim the item
-            int quantity = Math.min(itemEntity.getItem().getCount(), getMaxItemsPerCollect() - claimedItems);
-            claimItem(level, itemEntity, quantity);
-            claimedEntities++;
-            claimedItems += quantity;
-        }
-    }
-
-    /**
-     * Claims an item entity, preventing player pickup and starting animation.
-     */
-    protected void claimItem(Level level, ItemEntity itemEntity, int quantity) {
-        // Prevent player pickup
-        itemEntity.setPickUpDelay(Integer.MAX_VALUE);
-
-        // Attach claim data
-        long currentTick = level.getGameTime();
-        ClaimedItemData claimData = ClaimedItemData.create(
-                worldPosition,
-                currentTick,
-                getAnimationDuration(), quantity
-        );
-        net.j40climb.florafauna.platform.AttachmentAccess.set(itemEntity, FloraFaunaRegistry.CLAIMED_ITEM_DATA, claimData);
-
-        // Send animation payload to nearby clients
-        if (level instanceof ServerLevel serverLevel) {
-            ItemInputAnimationPayload payload = new ItemInputAnimationPayload(
-                    itemEntity.getId(),
-                    worldPosition,
-                    getAnimationDuration()
-            );
-            PacketDistributor.sendToPlayersTrackingChunk(serverLevel, level.getChunk(worldPosition).getPos(), payload);
-        }
-    }
-
-    // ==================== ABSORPTION PHASE ====================
-
-    /**
-     * Checks claimed items and absorbs those whose animation has completed.
-     */
-    protected void tickAbsorption(Level level) {
-        int radius = getCollectRadius();
-        AABB scanArea = new AABB(
-                worldPosition.getX() - radius, worldPosition.getY() - radius, worldPosition.getZ() - radius,
-                worldPosition.getX() + radius + 1, worldPosition.getY() + radius + 1, worldPosition.getZ() + radius + 1
-        );
-
-        List<ItemEntity> nearbyItems = level.getEntitiesOfClass(ItemEntity.class, scanArea);
-        long currentTick = level.getGameTime();
-
-        for (ItemEntity itemEntity : nearbyItems) {
-            ClaimedItemData claimData = net.j40climb.florafauna.platform.AttachmentAccess.get(itemEntity, FloraFaunaRegistry.CLAIMED_ITEM_DATA);
-
-            // Only process items claimed by this block
-            if (!claimData.claimed() || !claimData.vacuumBlockPos().equals(worldPosition)) {
-                continue;
-            }
-
-            // Check if animation is complete
-            if (claimData.isAnimationComplete(currentTick)) {
-                ItemStack stack = itemEntity.getItem();
-                int offered = Math.min(stack.getCount(), claimData.quantity());
-                int accepted = storeItems(stack.copyWithCount(offered));
-                if (accepted == stack.getCount()) {
-                    itemEntity.discard();
-                } else {
-                    itemEntity.setItem(stack.copyWithCount(stack.getCount() - accepted));
-                    releaseClaim(itemEntity);
-                }
-            }
+            var trail = new ItemInputAnimationPayload(item.getId(), worldPosition, getAnimationDuration(),
+                    item.getX(), item.getY(), item.getZ());
+            PacketDistributor.sendToPlayersTrackingChunk(server, level.getChunk(worldPosition).getPos(), trail);
         }
     }
 
@@ -285,18 +210,13 @@ public abstract class AbstractVacuumBlockEntity extends BlockEntity {
         return added;
     }
 
-    private static void releaseClaim(ItemEntity itemEntity) {
-        net.j40climb.florafauna.platform.AttachmentAccess.set(itemEntity, FloraFaunaRegistry.CLAIMED_ITEM_DATA, ClaimedItemData.DEFAULT);
-        itemEntity.setPickUpDelay(0);
-    }
-
     // ==================== STATE MANAGEMENT ====================
 
     /**
      * Updates the block state's VacuumState property.
      */
     protected void updateBlockState(Level level, BlockPos pos, BlockState state, VacuumState newState) {
-        if (state.hasProperty(STATE)) {
+        if (!removed && !isRemoved() && state.hasProperty(STATE)) {
             level.setBlock(pos, state.setValue(STATE, newState), Block.UPDATE_ALL);
         }
     }
@@ -310,43 +230,25 @@ public abstract class AbstractVacuumBlockEntity extends BlockEntity {
 
     // ==================== BLOCK REMOVAL ====================
 
-    /**
-     * Drops buffer contents and releases claimed items when block is removed.
-     */
+    //? if >1.21.1 {
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onRemoved();
+        super.preRemoveSideEffects(pos, state);
+    }
+    //?}
+
     public void onRemoved() {
-        if (level == null || level.isClientSide()) {
-            return;
-        }
-
-        // Drop buffer contents
-        List<ItemStack> drops = buffer.getContentsForDrop();
-        if (!drops.isEmpty()) {
-            SimpleContainer container = new SimpleContainer(drops.size());
-            for (int i = 0; i < drops.size(); i++) {
-                container.setItem(i, drops.get(i));
-            }
-            Containers.dropContents(level, worldPosition, container);
-        }
-
-        // Release claimed items
-        int radius = getCollectRadius();
-        AABB scanArea = new AABB(
-                worldPosition.getX() - radius, worldPosition.getY() - radius, worldPosition.getZ() - radius,
-                worldPosition.getX() + radius + 1, worldPosition.getY() + radius + 1, worldPosition.getZ() + radius + 1
-        );
-
-        List<ItemEntity> nearbyItems = level.getEntitiesOfClass(ItemEntity.class, scanArea);
-        for (ItemEntity itemEntity : nearbyItems) {
-            ClaimedItemData claimData = net.j40climb.florafauna.platform.AttachmentAccess.get(itemEntity, FloraFaunaRegistry.CLAIMED_ITEM_DATA);
-            if (claimData.claimed() && claimData.vacuumBlockPos().equals(worldPosition)) {
-                releaseClaim(itemEntity);
-            }
-        }
+        removed = true;
+        // A destination callback can remove this input before reporting acceptance.
+        if (!processing) drain();
     }
 
-    // ==================== SERIALIZATION ====================
-
-    private static final String KEY_BUFFER = "vacuum_buffer";
+    private void drain() {
+        if (level instanceof ServerLevel server) {
+            while (!buffer.isEmpty()) InventoryDrops.release(server, worldPosition, buffer.poll());
+        }
+    }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
@@ -362,7 +264,7 @@ public abstract class AbstractVacuumBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        return new CompoundTag();
     }
 
     @Nullable

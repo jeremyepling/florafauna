@@ -187,14 +187,13 @@ public class FieldRelayBlock extends BaseEntityBlock {
                 (level1, blockPos, blockState, blockEntity) -> blockEntity.tick(level1, blockPos, blockState));
     }
 
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide()) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof FieldRelayBlockEntity itemInput) {
-                itemInput.onRemoved();
-            }
+    //? if <=1.21.1 {
+    /*@Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof net.j40climb.florafauna.common.block.vacuum.AbstractVacuumBlockEntity holder) {
+            holder.onRemoved();
         }
-        return super.playerWillDestroy(level, pos, state, player);
+        super.onRemove(state, level, pos, next, moving);
     }
+    *///?}
 }

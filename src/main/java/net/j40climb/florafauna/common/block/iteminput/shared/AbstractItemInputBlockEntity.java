@@ -114,8 +114,8 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
             if (toTransfer.isEmpty()) break;
 
             int budget = Config.maxItemsPerTransferTick - itemsTransferred;
-            int transferred = StackTransfer.move(Math.min(toTransfer.getCount(), budget),
-                    () -> transferToDestinations(level, toTransfer, destinations, budget), toTransfer::shrink);
+            int transferred = transferToDestinations(level, toTransfer, destinations, budget);
+            if (isRemoved()) return;
             if (transferred > 0) {
                 if (toTransfer.isEmpty()) {
                     buffer.setStack(firstSlot, ItemStack.EMPTY);
@@ -157,12 +157,19 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
         int remaining = Math.min(stack.getCount(), budget);
 
         for (StorageDestination dest : destinations) {
-            if (remaining <= 0) break;
+            if (remaining <= 0 || isRemoved() || level.getBlockEntity(worldPosition) != this) break;
+            if (!level.hasChunkAt(dest.pos())) continue;
 
             var handler = dest.getResourceHandler(level, null);
             if (handler == null) continue;
 
-            int inserted = net.j40climb.florafauna.platform.StorageTransfer.insert(handler, stack, remaining, false);
+            int offered = remaining;
+            int inserted = StackTransfer.move(offered,
+                    () -> net.j40climb.florafauna.platform.StorageTransfer.insert(handler, stack.copy(), offered, false),
+                    accepted -> {
+                        stack.shrink(accepted);
+                        setChanged();
+                    });
             totalTransferred += inserted;
             remaining -= inserted;
         }
@@ -175,7 +182,7 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
      */
     @Nullable
     protected StorageAnchorBlockEntity getPairedAnchor(Level level) {
-        if (pairedAnchorPos == null) {
+        if (pairedAnchorPos == null || !level.hasChunkAt(pairedAnchorPos)) {
             return null;
         }
 

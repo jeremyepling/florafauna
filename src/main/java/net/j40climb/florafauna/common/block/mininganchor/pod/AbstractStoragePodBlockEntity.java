@@ -8,7 +8,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerLevel;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -35,6 +37,22 @@ public abstract class AbstractStoragePodBlockEntity extends BlockEntity {
     private final PodItemHandler itemHandler;
     @Nullable
     protected BlockPos parentAnchorPos;
+    private UUID anchorId;
+    private boolean drained;
+
+    public boolean belongsTo(BlockPos pos, UUID id) {
+        return !drained && pos.equals(parentAnchorPos) && (anchorId == null || anchorId.equals(id));
+    }
+
+    public void attach(BlockPos pos, UUID id) {
+        parentAnchorPos = pos.immutable();
+        anchorId = id;
+        setChanged();
+    }
+
+    public boolean isDetached() {
+        return drained || isRemoved();
+    }
 
     /**
      * Creates a pod with the specified slot count.
@@ -129,23 +147,25 @@ public abstract class AbstractStoragePodBlockEntity extends BlockEntity {
         return itemHandler;
     }
 
-    /**
-     * Called when the pod block is broken.
-     * Subclasses implement specific break behavior (spill vs. keep items).
-     */
-    protected abstract void onBlockBroken(Level level, BlockPos pos, @Nullable Player player);
+    protected abstract void releaseContents(ServerLevel server);
 
-    /**
-     * Called when the pod is removed from the world.
-     * Notifies the parent anchor if one exists.
-     */
+    //? if >1.21.1 {
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onRemoved();
+        super.preRemoveSideEffects(pos, state);
+    }
+    //?}
+
     public void onRemoved() {
-        if (parentAnchorPos != null && level != null) {
-            BlockEntity be = level.getBlockEntity(parentAnchorPos);
-            if (be instanceof AbstractMiningAnchorBlockEntity anchor) {
-                anchor.onPodRemoved(worldPosition);
-            }
+        if (drained || !(level instanceof ServerLevel server)) return;
+        drained = true;
+        if (parentAnchorPos != null && server.hasChunkAt(parentAnchorPos)
+                && server.getBlockEntity(parentAnchorPos) instanceof AbstractMiningAnchorBlockEntity anchor
+                && (anchorId == null || anchorId.equals(anchor.anchorId()))) {
+            anchor.onPodRemoved(worldPosition);
         }
+        releaseContents(server);
     }
 
     /**
@@ -163,6 +183,7 @@ public abstract class AbstractStoragePodBlockEntity extends BlockEntity {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         podBuffer.serialize(output);
+        if (anchorId != null) output.store("anchor_id", UUIDUtil.CODEC, anchorId);
         if (parentAnchorPos != null) {
             output.store(TAG_PARENT_ANCHOR, BlockPos.CODEC, parentAnchorPos);
         }
@@ -172,6 +193,7 @@ public abstract class AbstractStoragePodBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         podBuffer.deserialize(input);
+        anchorId = input.read("anchor_id", UUIDUtil.CODEC).orElse(null);
         Optional<BlockPos> anchorPos = input.read(TAG_PARENT_ANCHOR, BlockPos.CODEC);
         parentAnchorPos = anchorPos.orElse(null);
     }
@@ -180,7 +202,7 @@ public abstract class AbstractStoragePodBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        return new CompoundTag();
     }
 
     @Nullable

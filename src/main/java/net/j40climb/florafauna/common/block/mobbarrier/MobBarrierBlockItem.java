@@ -28,6 +28,18 @@ public class MobBarrierBlockItem extends BlockItem {
                 .component(FloraFaunaRegistry.MOB_BARRIER_CONFIG.get(), MobBarrierConfig.DEFAULT));
     }
 
+    @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
+        Player player = context.getPlayer();
+        BlockPos pos = context.getClickedPos();
+        Level level = context.getLevel();
+        if (player != null && player.isShiftKeyDown()
+                && level.getBlockState(pos).getBlock() instanceof MobBarrierBlock barrier) {
+            return barrier.copyToHeldItem(level, pos, player, context.getItemInHand());
+        }
+        return super.useOn(context);
+    }
+
     //? if neoforge {
     //? if <26.3 {
     @Override

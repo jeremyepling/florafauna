@@ -1,11 +1,9 @@
 package net.j40climb.florafauna.common.block.mininganchor.pod;
 
 import com.mojang.serialization.MapCodec;
-import net.j40climb.florafauna.common.block.mininganchor.AbstractMiningAnchorBlockEntity;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -62,34 +60,15 @@ public class Tier2PodBlock extends BaseEntityBlock {
         }
     }
 
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide()) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof Tier2PodBlockEntity pod) {
-                // Check if anchor is tearing down - if so, anchor handles items
-                boolean anchorHandling = isAnchorTearingDown(level, pod.getParentAnchorPos());
-
-                // Drop as item ONLY if NOT being handled by anchor teardown
-                if (!anchorHandling && !player.isCreative()) {
-                    pod.onBlockBroken(level, pos, player);
-                }
-                // Notify anchor
-                pod.onRemoved();
-            }
+    //? if <=1.21.1 {
+    /*@Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof AbstractStoragePodBlockEntity holder) {
+            holder.onRemoved();
         }
-        return super.playerWillDestroy(level, pos, state, player);
+        super.onRemove(state, level, pos, next, moving);
     }
-
-    /**
-     * Checks if the parent anchor is currently tearing down.
-     */
-    private boolean isAnchorTearingDown(Level level, @Nullable BlockPos anchorPos) {
-        if (anchorPos == null) return false;
-        BlockEntity be = level.getBlockEntity(anchorPos);
-        return be instanceof AbstractMiningAnchorBlockEntity anchor && anchor.isTearingDown();
-    }
-
+    *///?}
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {

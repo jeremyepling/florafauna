@@ -111,6 +111,10 @@ public final class FabricRegistries {
         public AttachmentBuilder<T> sync(StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
             builder.syncWith(codec, AttachmentSyncPredicate.all()); return this;
         }
+        public AttachmentBuilder<T> syncToOwner(StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+            builder.syncWith(codec, AttachmentSyncPredicate.targetOnly());
+            return this;
+        }
         public AttachmentBuilder<T> copyOnDeath() { builder.copyOnDeath(); return this; }
         public AttachmentBuilder<T> build() { return this; }
     }

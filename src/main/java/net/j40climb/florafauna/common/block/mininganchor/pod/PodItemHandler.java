@@ -109,6 +109,7 @@ public class PodItemHandler implements ResourceHandler<ItemResource> {
     @Override
     public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
         TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+        if (pod.isDetached()) return 0;
 
         ItemStack current = buffer().getStack(index);
         int currentAmount = current.getCount();
@@ -136,6 +137,7 @@ public class PodItemHandler implements ResourceHandler<ItemResource> {
     @Override
     public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
         TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+        if (pod.isDetached()) return 0;
 
         ItemStack current = buffer().getStack(index);
 
