@@ -41,7 +41,7 @@ To build one JAR, generate that target's data first, then package it in a second
 .\gradlew.bat :26.1-neoforge:build
 ```
 
-The result is `versions/26.1-neoforge/build/libs/florafauna-26.1-neoforge-<mod version>.jar`. Substitute the Minecraft version and loader for the other JARs, such as `26.1.2-fabric`. Install the matching loader and, for Fabric, Fabric API. Fabric builds generate and consume shared data from the matching NeoForge target automatically. Each subproject owns its compiled classes, launch files and JARs. To run the full headless checks for all targets from a clean checkout, use PowerShell 7.
+JARs use `<mod-id>-<minecraft-version>-<loader>-<mod-version>.jar`. For example, FloraFauna 0.0.2 for Minecraft 26.1 NeoForge builds to `versions/26.1-neoforge/build/libs/florafauna-26.1-neoforge-0.0.2.jar`. The root `gradle.properties` sets `mod_version` for all targets, independently of the Minecraft and loader versions. Install the matching loader and, for Fabric, Fabric API. Fabric builds generate and consume shared data from the matching NeoForge target automatically. Each subproject owns its compiled classes, launch files and JARs. To run the full headless checks for all targets from a clean checkout, use PowerShell 7.
 
 ```powershell
 foreach ($target in (Get-ChildItem versions -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'gradle.properties') }).Name) {
