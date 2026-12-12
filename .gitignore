@@ -36,8 +36,8 @@ repo
 .tmp/
 
 /gradle/gradle-daemon-jvm.properties
-/.claude/settings.local.json
-/.claude/blockbench-config.json
+/.claude/
+/dev/blockbench-config.local.json
 /net/
 /assets/
 /build_output.txt
@@ -46,6 +46,3 @@ repo
 # Dev world template (binary, not committed — shared via scripts)
 dev/world-template/
 versions/*/dev/world-template/
-
-# Claude Code temp files
-tmpclaude-*
