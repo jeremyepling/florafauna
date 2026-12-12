@@ -3,19 +3,31 @@ package net.j40climb.florafauna.test;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GlobalTestReporter;
+import net.minecraft.gametest.framework.JUnitLikeTestReporter;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.Collection;
+import java.io.File;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import javax.xml.parsers.ParserConfigurationException;
 
 public final class LegacyGameTests {
     @GameTestGenerator
     public Collection<TestFunction> tests() {
+        var report = System.getProperty("florafauna.legacyGameTestReport");
+        if (report != null) {
+            try {
+                GlobalTestReporter.replaceWith(new JUnitLikeTestReporter(new File(report)));
+            } catch (ParserConfigurationException error) {
+                throw new IllegalStateException("Could not initialize the GameTest XML reporter", error);
+            }
+        }
         var functions = new ArrayList<TestFunction>();
         // Match on the ID path separately because a namespace colon is not a valid Windows path.
         var parts = System.getProperty("florafauna.gametest.filter", "florafauna:*").split(":", 2);

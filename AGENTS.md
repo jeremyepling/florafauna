@@ -2,7 +2,7 @@
 
 When this checkout is part of Jeremy's local Minecraft workspace, also read `C:\code\minecraft\AGENTS.md` for shared worktree, testing and publishing rules.
 
-Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1, 26.1.2 and 26.3 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#play-with-the-hammer-and-frenchies)
+Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1, 26.1.2, 26.3 and 26.4 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#play-with-the-hammer-and-frenchies)
 
 ## Coordinate work across agents
 
@@ -43,7 +43,7 @@ For a change spanning repositories, use `-PdevMods=all` with the chosen target's
 
 At the end of a substantial or cross-feature change, the coordinator runs the [headless checks for all targets](README.md#build--run) on the combined revision, or uses the equivalent CI result. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
 
-GitHub Actions runs compile and unit checks for draft PRs. Ready-for-review PRs (including later pushes to them), pushes to main or numbered version branches, tags, and manual Build workflow runs get data generation, packaging and the full headless suite. Keep an active iteration local or in a draft PR. Ordinary feature branch pushes without a PR use the local results.
+GitHub Actions generates data and packages all ten targets on pushes and pull requests. Ready-for-review PRs, pushes and manual Build workflow runs also exercise the headless suite and client startup. Keep an active iteration in a draft PR if it needs only packaging and unit checks.
 
 - Register headless gameplay checks in `test/FloraFaunaGameTests.java`. For player input, screens, persistence across restarts or rendering, use the applicable [client playtest](README.md#automated-client-playtests). The scenarios live in `src/playtest/java/`. Run them against a closed dev save; the runner creates its own copies and writes logs and screenshots under `versions/<target>/.tmp/world-playtests/`.
 - Use IntelliJ IDEA for interactive Run/Debug. Open the individual checkout as a Gradle project with JDK 25 and sync it. When the IntelliJ integration is available, select the matching open project and use its named `Client` or `GameTestServer` configuration. For unattended checks use that checkout's wrapper. Keep the developer's other open projects available.

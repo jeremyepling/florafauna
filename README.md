@@ -52,7 +52,7 @@ foreach ($target in (Get-ChildItem versions -Directory | Where-Object { Test-Pat
 }
 ```
 
-For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-fabric:runGameTestServer` to check the saved barrier pen on Fabric. Ready PRs and release builds run the full headless checks and upload one JAR per Minecraft version and loader. Draft PRs run `check` on each target.
+For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-fabric:runGameTestServer` to check the saved barrier pen on Fabric. GitHub Actions generates data, runs the Gradle build and uploads one JAR for each of the ten targets on pushes and pull requests. Pushes, ready-for-review pull requests and manual Build runs also run the headless GameTests and client startup checks.
 
 ### Play with the Hammer and Frenchies
 
@@ -215,6 +215,10 @@ From the main checkout, use PowerShell 7 to build and test the slots currently a
 ```
 
 Logs are written under each slot's `.tmp/worktree-tests`. When ready to publish a committed feature, run `.\scripts\merge.ps1` manually from its worktree. It updates and pushes `main` via the checkout that owns it, removes the merged feature branches and leaves the worker detached. If the remote feature has additional commits, it keeps both feature branches. For merge conflicts, resolve and commit in the main checkout, then rerun the helper from the feature worktree.
+
+### Publishing
+
+Set the registry project IDs in [`.github/mod-publishing.json`](.github/mod-publishing.json) after registering each project. Use separate Modrinth projects for testing and production. Add the release notes to [CHANGELOG.md](CHANGELOG.md) and follow the [shared publishing setup](https://github.com/jeremyepling/minecraft-workspace/blob/feature/mod-ci/ci/README.md). Add Hammer and Frenchies as optional dependencies after their production projects have registry IDs. For a prerelease tested with those companions, use a base version above `0.0.2` so the companions accept the standalone core.
 
 ## Project Structure
 

@@ -124,9 +124,11 @@ public class FloraFaunaGameTests {
 
     //? if >1.21.1 {
     private static void registerTests(RegisterGameTestsEvent event) {
-        // Fabric installs its XML reporter; retain it so headless results are machine-readable.
+        // Keep the loader's XML reporter for dedicated GameTest runs.
         //? if neoforge {
-        GlobalTestReporter.replaceWith(new ColoredTestReporter());
+        if (!Boolean.getBoolean("florafauna.gameTestXmlReport")) {
+            GlobalTestReporter.replaceWith(new ColoredTestReporter());
+        }
         //?}
 
         // Register a minimal test environment
@@ -2062,7 +2064,8 @@ public class FloraFaunaGameTests {
         tests.test("fear_data_ticks_in_state", FloraFaunaGameTests::testFearDataTicksInState);
 
         // FearSourceDetector tests
-        tests.test("fear_source_creeper_sources", FloraFaunaGameTests::testFearSourceCreeperSources);
+        tests.structure("fear_source_creeper_sources", SMALL_TEST_ROOM, 100,
+                FloraFaunaGameTests::testFearSourceCreeperSources);
         tests.test("fear_source_record_creation", FloraFaunaGameTests::testFearSourceRecordCreation);
 
         // AreaScanner tests
@@ -2258,16 +2261,23 @@ public class FloraFaunaGameTests {
         MobSymbioteHelper.applyMobSymbioteLevel1(creeper, 0L);
         var cat = helper.spawnWithNoFreeWill(EntityType.CAT, 2, 1, 1);
         var ocelot = helper.spawnWithNoFreeWill(EntityType.OCELOT, 3, 1, 1);
-        helper.spawnWithNoFreeWill(EntityType.COW, 0, 1, 2);
-        helper.assertTrue(FearSourceDetector.detectCreeperFearSource(creeper, 4).map(source -> source.entity() == cat).orElse(false),
-                "The nearer visible cat should frighten the creeper");
-        cat.discard();
-        helper.assertTrue(FearSourceDetector.detectCreeperFearSource(creeper, 4).map(source -> source.entity() == ocelot).orElse(false),
-                "The visible ocelot should frighten the creeper");
-        helper.setBlock(new BlockPos(1, 1, 1), net.minecraft.world.level.block.Blocks.STONE);
-        helper.setBlock(new BlockPos(1, 2, 1), net.minecraft.world.level.block.Blocks.STONE);
-        helper.assertTrue(FearSourceDetector.detectCreeperFearSource(creeper, 4).isEmpty(),
-                "The wall blocks sight of the ocelot and the nearby cow is harmless");
+        var cow = helper.spawnWithNoFreeWill(EntityType.COW, 0, 1, 2);
+        try {
+            helper.assertTrue(FearSourceDetector.detectCreeperFearSource(creeper, 4).map(source -> source.entity() == cat).orElse(false),
+                    "The nearer visible cat should frighten the creeper");
+            cat.discard();
+            helper.assertTrue(FearSourceDetector.detectCreeperFearSource(creeper, 4).map(source -> source.entity() == ocelot).orElse(false),
+                    "The visible ocelot should frighten the creeper");
+            helper.setBlock(new BlockPos(1, 1, 1), net.minecraft.world.level.block.Blocks.STONE);
+            helper.setBlock(new BlockPos(1, 2, 1), net.minecraft.world.level.block.Blocks.STONE);
+            helper.assertTrue(FearSourceDetector.detectCreeperFearSource(creeper, 4).isEmpty(),
+                    "The wall blocks sight of the ocelot and the nearby cow is harmless");
+        } finally {
+            cat.discard();
+            ocelot.discard();
+            cow.discard();
+            creeper.discard();
+        }
         helper.succeed();
     }
 
