@@ -3,6 +3,7 @@ package net.j40climb.florafauna.playtest;
 import com.mojang.logging.LogUtils;
 import net.j40climb.florafauna.FloraFauna;
 import net.j40climb.florafauna.common.block.husk.HuskBlock;
+import net.j40climb.florafauna.common.block.husk.HuskRecoveryService;
 import net.j40climb.florafauna.common.block.husk.HuskBlockEntity;
 import net.j40climb.florafauna.common.block.husk.HuskType;
 import net.j40climb.florafauna.common.symbiote.data.PlayerSymbioteData;
@@ -223,8 +224,9 @@ public final class HuskMultiplayerServer {
         require(visitor.getInventory().isEmpty(), "Visitor received items");
         for (int slot = 0; slot < HuskBlockEntity.TOTAL_SLOTS; slot++) {
             int expected = slot == SHARD_SLOT ? stored : 0;
-            require(husk.handler.getAmountAsInt(slot) == expected, "Expected " + expected + " items in husk slot " + slot);
-            if (expected > 0) require(husk.handler.getResource(slot).toStack(1).is(Items.AMETHYST_SHARD), "Wrong stored item");
+            var item = HuskRecoveryService.storedItem(owner, husk.getDeathId(), slot);
+            require(item.getCount() == expected, "Expected " + expected + " items in husk slot " + slot);
+            if (expected > 0) require(item.is(Items.AMETHYST_SHARD), "Wrong stored item");
         }
         require(level.getBlockState(HUSK).getValue(HuskBlock.HUSK_TYPE) == (stored == 0 ? HuskType.BROKEN : HuskType.RESTORATION), "Wrong husk type");
         require(level.getEntitiesOfClass(ItemEntity.class, new AABB(HUSK).inflate(5)).isEmpty(), "Unexpected loose drops near husk");

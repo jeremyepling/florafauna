@@ -1,6 +1,7 @@
 package net.j40climb.florafauna.playtest;
 
 import net.j40climb.florafauna.Config;
+import net.j40climb.florafauna.common.block.mobtransport.MobTransferData;
 import net.j40climb.florafauna.common.block.mobtransport.CapturedMobTicket;
 import net.j40climb.florafauna.common.block.mobtransport.MobInputBlockEntity;
 import net.j40climb.florafauna.common.block.mobtransport.MobInputLinkingState;
@@ -180,6 +181,7 @@ final class MobTransportPlaytest {
 
     private static void verifyQueuedCow(ServerPlayer p) {
         List<CapturedMobTicket> tickets = input(p).getBuffer().getTickets();
+        require(MobTransferData.get((net.minecraft.server.level.ServerLevel) p.level()).contains(COW_ID), "Missing durable transfer record");
         require(tickets.size() == 1 && output(p).getPendingReleaseCount() == 0 && p.level().getEntity(COW_ID) == null,
                 "Expected one stored cow and no live or pending copy");
         CapturedMobTicket ticket = tickets.getFirst();
@@ -192,6 +194,7 @@ final class MobTransportPlaytest {
         List<Cow> matching = p.level().getEntitiesOfClass(Cow.class, new AABB(OUT).inflate(16),
                 c -> c.getUUID().equals(COW_ID) || c.hasCustomName() && NAME.equals(c.getCustomName().getString()));
         require(matching.size() == 1 && matching.getFirst().getUUID().equals(COW_ID), "Expected exactly one original cow, got " + matching);
+        require(!MobTransferData.get((net.minecraft.server.level.ServerLevel) p.level()).contains(COW_ID), "Released cow retained durable transfer record");
         require(input(p).getBuffer().isEmpty() && output(p).getPendingReleaseCount() == 0, "A duplicate ticket remained after release");
     }
 

@@ -3,6 +3,7 @@ package net.j40climb.florafauna.playtest;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.j40climb.florafauna.common.block.cocoonchamber.CocoonChamberScreen;
 import net.j40climb.florafauna.common.block.husk.HuskBlock;
+import net.j40climb.florafauna.common.block.husk.HuskRecoveryService;
 import net.j40climb.florafauna.common.block.husk.HuskBlockEntity;
 import net.j40climb.florafauna.common.block.husk.HuskType;
 import net.j40climb.florafauna.common.symbiote.data.PlayerSymbioteData;
@@ -170,9 +171,9 @@ final class RecoveryPlaytest {
         Playtest.require(p.level().getBlockState(pos).getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION, "Expected a restoration husk at " + pos);
         HuskBlockEntity husk = (HuskBlockEntity) p.level().getBlockEntity(pos);
         Playtest.require(husk != null && husk.isOwner(p), "The husk lost its owner");
-        checkStack(husk.handler.getResource(SHARD_SLOT).toStack(husk.handler.getAmountAsInt(SHARD_SLOT)), Items.AMETHYST_SHARD, SHARDS);
-        checkStack(husk.handler.getResource(HuskBlockEntity.ARMOR_START).toStack(husk.handler.getAmountAsInt(HuskBlockEntity.ARMOR_START)), Items.IRON_BOOTS, 1);
-        checkStack(husk.handler.getResource(HuskBlockEntity.OFFHAND_SLOT).toStack(husk.handler.getAmountAsInt(HuskBlockEntity.OFFHAND_SLOT)), Items.COPPER_INGOT, COPPER);
+        checkStack(HuskRecoveryService.storedItem(p, husk.getDeathId(), SHARD_SLOT), Items.AMETHYST_SHARD, SHARDS);
+        checkStack(HuskRecoveryService.storedItem(p, husk.getDeathId(), HuskBlockEntity.ARMOR_START), Items.IRON_BOOTS, 1);
+        checkStack(HuskRecoveryService.storedItem(p, husk.getDeathId(), HuskBlockEntity.OFFHAND_SLOT), Items.COPPER_INGOT, COPPER);
         Playtest.require(p.level().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4)).isEmpty(),
                 "Items dropped on the ground as well as entering the husk");
     }
