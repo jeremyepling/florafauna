@@ -175,6 +175,7 @@ public class FloraFaunaGameTests {
         // Register husk tests
         registerHuskTests(tests);
         StorageRecoveryGameTests.register(tests);
+        LivingAutomationGameTests.register(tests);
 
         // Register symbiote state tests
         registerSymbioteStateTests(tests);
