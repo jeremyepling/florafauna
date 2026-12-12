@@ -26,6 +26,7 @@ repositories {
 def loaderSources = sourceSets.create('fabric')
 sourceSets.main.java.source(loaderSources.java)
 sourceSets.main.resources.source(loaderSources.resources)
+apply from: rootProject.file('gradle/toolkit/embed.gradle')
 sourceSets.main.java.source(sourceSets.create('transfer').java)
 def sharedTargetDir = rootProject.file("versions/${findProperty('shared_target') ?: project.name}/target")
 sourceSets.main.java.srcDir new File(sharedTargetDir, 'java')

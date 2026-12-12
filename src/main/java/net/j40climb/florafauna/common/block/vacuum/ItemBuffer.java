@@ -1,6 +1,7 @@
 package net.j40climb.florafauna.common.block.vacuum;
 
 import net.j40climb.florafauna.Config;
+import net.j40climb.florafauna.internal.toolkit.inventory.StackInsertion;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
@@ -19,6 +20,9 @@ import java.util.List;
  * - Provides FIFO-style poll for transfer
  */
 public class ItemBuffer implements IItemBuffer {
+    private static final StackInsertion<ItemStack> INSERTION = new StackInsertion<>(
+            ItemStack::isEmpty, ItemStack::isSameItemSameComponents, ItemStack::getCount);
+
     private final NonNullList<ItemStack> stacks;
     private final int maxStacks;
 
@@ -79,31 +83,11 @@ public class ItemBuffer implements IItemBuffer {
             return 0;
         }
 
-        int originalCount = stack.getCount();
-
-        // First pass: try to merge with existing stacks
-        for (int i = 0; i < stacks.size() && !stack.isEmpty(); i++) {
-            ItemStack existing = stacks.get(i);
-            if (!existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, stack)) {
-                int space = existing.getMaxStackSize() - existing.getCount();
-                if (space > 0) {
-                    int toAdd = Math.min(space, stack.getCount());
-                    existing.grow(toAdd);
-                    stack.shrink(toAdd);
-                }
-            }
-        }
-
-        // Second pass: add to empty slots
-        for (int i = 0; i < stacks.size() && !stack.isEmpty(); i++) {
-            if (stacks.get(i).isEmpty()) {
-                int toAdd = Math.min(stack.getMaxStackSize(), stack.getCount());
-                stacks.set(i, stack.copyWithCount(toAdd));
-                stack.shrink(toAdd);
-            }
-        }
-
-        return originalCount - stack.getCount();
+        int added = (int) INSERTION.mergeThenFill(stacks, stack, stack.getCount(), stack.getMaxStackSize(),
+                (slot, amount) -> stacks.get(slot).grow(amount),
+                (slot, amount) -> stacks.set(slot, stack.copyWithCount(amount)));
+        stack.shrink(added);
+        return added;
     }
 
     /**

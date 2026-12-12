@@ -53,3 +53,7 @@ GitHub Actions generates data and packages all eight targets on pushes and pull 
 ## Integrate and report
 
 Commit scoped changes on the assigned feature branch and report its commit, observable behavior, checks and any remaining manual verification. Push each completed feature branch to the verified Jeremy-owned remote after its checks and verify the remote contains the completed commit. Coordinate one publishing owner per branch and follow the shared GitHub publishing rules in `C:/code/minecraft/AGENTS.md` on this PC. When features need to run together, merge their tested commits on a local integration branch, resolve shared registrations, and verify the combined code. When the developer requests publication to `main`, use the checkout that owns `main`, reconcile with the remote and push the verified history with a normal Git push.
+
+## Shared Minecraft Toolkit
+
+Read the workspace minecraft-toolkit skill when changing shared code. Check module selection and revision in `gradle/toolkit/toolkit.properties`. Edit shared Java in `minecraft-toolkit` and use its `Sync-Toolkit.ps1` to refresh the checked-in snapshot. The build generates private classes per target. Run final tests and packaging without the local `toolkitDir` override. Players need no separate toolkit jar.

@@ -5,6 +5,7 @@ import net.j40climb.florafauna.common.block.iteminput.storageanchor.StorageAncho
 import net.j40climb.florafauna.common.block.iteminput.storageanchor.StorageDestination;
 import net.j40climb.florafauna.common.block.vacuum.AbstractVacuumBlockEntity;
 import net.j40climb.florafauna.common.block.vacuum.VacuumState;
+import net.j40climb.florafauna.internal.toolkit.inventory.StackTransfer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -113,9 +114,9 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
             if (toTransfer.isEmpty()) break;
 
             int budget = Config.maxItemsPerTransferTick - itemsTransferred;
-            int transferred = transferToDestinations(level, toTransfer, destinations, budget);
+            int transferred = StackTransfer.move(Math.min(toTransfer.getCount(), budget),
+                    () -> transferToDestinations(level, toTransfer, destinations, budget), toTransfer::shrink);
             if (transferred > 0) {
-                toTransfer.shrink(transferred);
                 if (toTransfer.isEmpty()) {
                     buffer.setStack(firstSlot, ItemStack.EMPTY);
                 }
