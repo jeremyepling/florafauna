@@ -2,4 +2,6 @@
 
 ## [Unreleased]
 
-- Build standalone FloraFauna jars for Fabric and NeoForge on Minecraft 26.1 and 26.3. Hammer and Frenchies are optional companion mods.
+- Build standalone FloraFauna jars for Fabric and NeoForge on Minecraft 1.21.1, 26.1, 26.1.2, 26.3 and 26.4. Hammer and Frenchies are optional companion mods.
+- Find five starter Resonant Blooms within 100 blocks of spawn in new Overworlds. Harvested starter blooms stay gone when the world reopens.
+- Harvested Ferric Poppies now have a petal fragment icon distinct from the flower block.
