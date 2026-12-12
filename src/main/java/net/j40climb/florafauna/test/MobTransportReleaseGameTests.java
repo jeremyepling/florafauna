@@ -122,28 +122,28 @@ final class MobTransportReleaseGameTests {
     private static void uuidConflict(GameTestHelper h) {
         h.setBlock(CENTER, FloraFaunaRegistry.MOB_OUTPUT.get());
         var level = h.getLevel();
-        var other = level.getServer().getLevel(Level.END);
-        require(h, other != null && other != level, "Expected a separate End level");
+        var serverLevel = level.getServer().getLevel(Level.END);
+        require(h, serverLevel != null && serverLevel != level, "Expected a separate End level");
         // Allow the disposable End chunk to enter entity tracking without a persistent force-load ticket.
-        other.getChunk(0, 0);
+        serverLevel.getChunk(0, 0);
         h.runAfterDelay(1, () -> {
             var output = h.getBlockEntity(CENTER, MobOutputBlockEntity.class);
             var data = MobTransferData.get(level);
-            var conflict = EntityType.COW.create(other, EntitySpawnReason.TRIGGERED);
+            var conflict = EntityType.COW.create(serverLevel, EntitySpawnReason.TRIGGERED);
             UUID id = conflict.getUUID();
             conflict.setPos(0.5, 100, 0.5);
             var exit = new AABB(output.getBlockPos().above()).inflate(1);
             try {
                 require(h, output.acceptTicket(cow(h, id, 0)), "Could not queue original passenger");
-                require(h, other.addFreshEntity(conflict) && other.getEntity(id) == conflict && conflict.isAlive(),
+                require(h, serverLevel.addFreshEntity(conflict) && serverLevel.getEntity(id) == conflict && conflict.isAlive(),
                         "Duplicate UUID not visible in the End before release");
                 retry(output, h);
-                require(h, other.getEntity(id) == conflict && conflict.isAlive() && level.getEntity(id) == null
+                require(h, serverLevel.getEntity(id) == conflict && conflict.isAlive() && level.getEntity(id) == null
                                 && level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, exit).isEmpty()
                                 && data.contains(id) && output.getPendingReleaseCount() == 1,
                         "Live UUID in another dimension did not defer delivery with one ticket");
                 conflict.discard();
-                require(h, other.getEntity(id) == null, "Conflicting UUID was not removed");
+                require(h, serverLevel.getEntity(id) == null, "Conflicting UUID was not removed");
                 retry(output, h);
                 var released = level.getEntity(id);
                 require(h, released != null && released.isAlive() && Component.literal("Passenger").equals(released.getCustomName())
@@ -152,7 +152,7 @@ final class MobTransportReleaseGameTests {
                 retry(output, h);
                 var occupants = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, exit);
                 require(h, occupants.size() == 1 && occupants.getFirst() == released && level.getEntity(id) == released
-                                && other.getEntity(id) == null && !data.contains(id) && output.getPendingReleaseCount() == 0,
+                                && serverLevel.getEntity(id) == null && !data.contains(id) && output.getPendingReleaseCount() == 0,
                         "Another release interval duplicated or replaced the original passenger");
             } finally {
                 if (!conflict.isRemoved()) conflict.discard();
