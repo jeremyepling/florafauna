@@ -95,7 +95,7 @@ final class StorageRecoveryGameTests {
         tests.test("sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
         tests.structure("anchor_distinguishes_mining_from_berry_harvest", SMALL_TEST_ROOM, 100,
                 StorageRecoveryGameTests::blockDropOrigin);
-        tests.test("shared_pollen_grants_first_contact", StorageRecoveryGameTests::sharedPollen);
+        tests.structure("shared_pollen_grants_first_contact", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::sharedPollen);
         tests.structure("husk_old_remainder_cannot_restore_new_death", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::repeatDeath);
         tests.structure("husk_respects_inventory_rules", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::inventoryRules);
         tests.test("husk_partial_recovery", StorageRecoveryGameTests::partialRecovery);
@@ -467,15 +467,21 @@ final class StorageRecoveryGameTests {
         finder.setGameMode(GameType.SURVIVAL);
         var recipient = connectSurvivalPlayer(h);
         try {
-            h.setBlock(CENTER, Blocks.GRASS_BLOCK);
-            h.setBlock(CENTER.above(), FloraFaunaRegistry.RESONANT_BLOOM.get());
-            var flower = h.absolutePos(CENTER.above());
+            var plot = new BlockPos(2, 2, 2);
+            h.setBlock(plot.below(), Blocks.GRASS_BLOCK);
+            h.setBlock(plot, FloraFaunaRegistry.RESONANT_BLOOM.get());
+            var flower = h.absolutePos(plot);
+            finder.setPos(Vec3.atBottomCenterOf(h.absolutePos(plot.west())));
+            recipient.setPos(Vec3.atBottomCenterOf(h.absolutePos(plot.east())));
+            require(h, !SymbioteOnboarding.hasBloomContact(finder) && !SymbioteOnboarding.hasBloomContact(recipient),
+                    "Both players must start without bloom contact");
             require(h, finder.gameMode.destroyBlock(flower), "Finder did not break bloom");
             var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(flower).inflate(1),
                     item -> item.getItem().is(FloraFaunaRegistry.SYMBIOTIC_POLLEN.get()));
-            require(h, drops.stream().mapToInt(item -> item.getItem().getCount()).sum() == 2
-                            && SymbioteOnboarding.hasBloomContact(finder) && !SymbioteOnboarding.hasBloomContact(recipient),
-                    "Finder should have first contact and two pollen to share");
+            int pollen = drops.stream().mapToInt(item -> item.getItem().getCount()).sum();
+            require(h, pollen == 2, "Finder expected two pollen at " + flower + ", got " + pollen);
+            require(h, SymbioteOnboarding.hasBloomContact(finder), "Finder did not earn first contact by breaking the bloom");
+            require(h, !SymbioteOnboarding.hasBloomContact(recipient), "Nearby player earned contact before eating pollen");
             var shared = drops.getFirst().getItem().split(1);
             recipient.setItemInHand(InteractionHand.MAIN_HAND, shared);
             shared.getItem().finishUsingItem(shared, h.getLevel(), recipient);

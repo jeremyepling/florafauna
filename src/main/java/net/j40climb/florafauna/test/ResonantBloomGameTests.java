@@ -39,13 +39,13 @@ final class ResonantBloomGameTests {
     private ResonantBloomGameTests() {}
 
     static void dropsPollen(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1, 2, 1);
+        BlockPos pos = new BlockPos(2, 2, 2);
         helper.setBlock(pos.below(), Blocks.GRASS_BLOCK);
         helper.setBlock(pos, FloraFaunaRegistry.RESONANT_BLOOM.get());
 
         ServerLevel level = helper.getLevel();
         BlockPos absolutePos = helper.absolutePos(pos);
-        level.destroyBlock(absolutePos, true);
+        helper.assertTrue(level.destroyBlock(absolutePos, true), "Could not break bloom at " + absolutePos);
         int pollen = level.getEntitiesOfClass(ItemEntity.class, new AABB(absolutePos).inflate(1),
                         entity -> entity.getItem().is(FloraFaunaRegistry.SYMBIOTIC_POLLEN.get()))
                 .stream().mapToInt(entity -> entity.getItem().getCount()).sum();

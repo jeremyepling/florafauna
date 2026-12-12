@@ -35,7 +35,7 @@ final class FearHabitatGameTests {
                 15000, FearHabitatGameTests::uninterruptedRest);
         tests.structure("fear_habitat_overstress", DevPlot.CREEPER_FEAR.structure(),
                 1000, FearHabitatGameTests::overstress);
-        tests.test("fear_habitat_bond_persistence", FearHabitatGameTests::bondPersistence);
+        tests.structure("fear_habitat_bond_persistence", FloraFaunaGameTests.SMALL_TEST_ROOM, 100, FearHabitatGameTests::bondPersistence);
     }
 
     private static void setColdBlocks(GameTestHelper helper, Block block) {
@@ -141,7 +141,9 @@ final class FearHabitatGameTests {
         EntityPersistence.load(reloaded, oldSave);
         helper.assertTrue(MobSymbioteHelper.hasMobSymbiote(reloaded), "Saved bond failed to reload on " + type);
         level.addLegacyChunkEntities(Stream.of(reloaded));
-        helper.assertTrue(level.getEntity(reloaded.getUUID()) == reloaded && reloaded.isPersistenceRequired(),
+        helper.assertTrue(level.getEntity(reloaded.getUUID()) == reloaded,
+                "Reloaded " + type + " not tracked at " + pos);
+        helper.assertTrue(reloaded.isPersistenceRequired(),
                 "Previously bonded " + type + " still despawns after loading from disk");
     }
 }
