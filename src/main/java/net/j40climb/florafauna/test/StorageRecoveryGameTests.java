@@ -518,7 +518,7 @@ final class StorageRecoveryGameTests {
                             && level.isEmptyBlock(h.absolutePos(CENTER)), "keepInventory created duplicate custody");
             keepInventory(level, false);
             clearDamageCooldown(player);
-            player.hurtServer(level, player.damageSources().generic(), Float.MAX_VALUE);
+            player.hurtServer(h.getLevel(), player.damageSources().generic(), Float.MAX_VALUE);
             require(h, !player.isAlive(), "Expected a completed Survival death");
             var id = h.getBlockEntity(CENTER, HuskBlockEntity.class).getDeathId();
             require(h, player.getInventory().isEmpty() && ItemStack.matches(HuskRecoveryService.storedItem(player, id, 0), namedCopper(17))
