@@ -63,7 +63,9 @@ public class StorageAnchorBlockEntity extends BlockEntity {
         // Periodically scan for nearby containers
         scanCooldown--;
         if (scanCooldown <= 0) {
-            scanCooldown = SCAN_INTERVAL_TICKS;
+            // Discover immediately, then spread later scans across the interval.
+            scanCooldown = SCAN_INTERVAL_TICKS - Math.floorMod(
+                    level.getGameTime() - blockPos.hashCode(), SCAN_INTERVAL_TICKS);
             scanForContainers(level, blockPos);
         }
     }

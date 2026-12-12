@@ -23,6 +23,8 @@ import net.minecraft.world.entity.player.Player;
 public final class FabricGameplayEvents {
  public static void register() {
   net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server ->
+          server.getAllLevels().forEach(net.j40climb.florafauna.common.block.mobtransport.MobTransferData::tick));
+  net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server ->
           server.getAllLevels().forEach(net.j40climb.florafauna.common.block.vacuum.InventoryDrops::tick));
   ServerEntityEvents.ENTITY_LOAD.register(MobSymbioteHelper::onEntityJoin);
   ServerEntityEvents.ENTITY_LOAD.register(net.j40climb.florafauna.common.block.vacuum.BlockDropEvents::releaseLegacyClaim);

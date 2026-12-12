@@ -134,25 +134,8 @@ public class FieldRelayBlock extends BaseEntityBlock {
      */
     @Nullable
     private BlockPos findNearestStorageAnchor(Level level, BlockPos from) {
-        BlockPos nearest = null;
-        double nearestDistSq = Double.MAX_VALUE;
-
-        for (int x = -PAIRING_SEARCH_RADIUS; x <= PAIRING_SEARCH_RADIUS; x++) {
-            for (int y = -PAIRING_SEARCH_RADIUS; y <= PAIRING_SEARCH_RADIUS; y++) {
-                for (int z = -PAIRING_SEARCH_RADIUS; z <= PAIRING_SEARCH_RADIUS; z++) {
-                    BlockPos checkPos = from.offset(x, y, z);
-                    if (level.getBlockState(checkPos).getBlock() instanceof StorageAnchorBlock) {
-                        double distSq = from.distSqr(checkPos);
-                        if (distSq < nearestDistSq) {
-                            nearestDistSq = distSq;
-                            nearest = checkPos;
-                        }
-                    }
-                }
-            }
-        }
-
-        return nearest;
+        return net.j40climb.florafauna.common.block.iteminput.shared.ContainerScanner
+                .nearestAnchor(level, from, PAIRING_SEARCH_RADIUS);
     }
 
     /**

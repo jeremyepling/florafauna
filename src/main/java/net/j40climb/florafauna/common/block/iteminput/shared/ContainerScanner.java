@@ -13,6 +13,32 @@ import java.util.function.Predicate;
  * Extracted from StorageAnchorBlockEntity to enable reuse and unit testing.
  */
 public class ContainerScanner {
+    /** Use the chunk's spatial index and keep the old XYZ tie-break order. */
+    public static BlockPos nearestAnchor(Level level, BlockPos from, int radius) {
+        BlockPos best = null;
+        double min = Double.MAX_VALUE;
+        for (int x = (from.getX() - radius) >> 4; x <= (from.getX() + radius) >> 4; x++) {
+            for (int z = (from.getZ() - radius) >> 4; z <= (from.getZ() + radius) >> 4; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) continue;
+                for (BlockPos pos : chunk.getBlockEntitiesPos()) {
+                    if (Math.abs(pos.getX() - from.getX()) > radius || Math.abs(pos.getY() - from.getY()) > radius
+                            || Math.abs(pos.getZ() - from.getZ()) > radius || !level.getBlockState(pos)
+                            .is(net.j40climb.florafauna.setup.FloraFaunaRegistry.STORAGE_ANCHOR.get())) continue;
+                    double distance = from.distSqr(pos);
+                    if (distance < min || (distance == min && XYZ.compare(pos, best) < 0)) {
+                        best = pos.immutable();
+                        min = distance;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static final java.util.Comparator<BlockPos> XYZ = java.util.Comparator.comparingInt(BlockPos::getX)
+            .thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ);
+
 
     /**
      * Scans for blocks with IItemHandler capability within a cubic radius.
@@ -73,6 +99,7 @@ public class ContainerScanner {
      * @return true if the block has IItemHandler capability
      */
     public static boolean hasItemCapability(Level level, BlockPos pos) {
-        return net.j40climb.florafauna.platform.StorageAccess.get(level, pos, null) != null;
+        return level.hasChunkAt(pos) && !level.getBlockState(pos).isAir()
+                && net.j40climb.florafauna.platform.StorageAccess.get(level, pos, null) != null;
     }
 }

@@ -108,7 +108,7 @@ public record StorageDestination(
      * Checks if this storage destination is still valid (block entity exists and has capability).
      */
     public boolean isValid(Level level) {
-        return getResourceHandler(level, null) != null;
+        return level.hasChunkAt(pos) && getResourceHandler(level, null) != null;
     }
 
     /**
