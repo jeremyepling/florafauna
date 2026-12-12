@@ -28,6 +28,9 @@ public final class MobCaptureEligibility {
     public enum ExclusionReason {
         /** Eligible for capture */
         NONE,
+        DEAD_OR_REMOVED,
+        ATTACHED,
+        OPEN_INVENTORY,
         /** Not a Mob entity (Player, projectile, etc.) */
         NOT_MOB,
         /** Is a player entity */
@@ -56,6 +59,20 @@ public final class MobCaptureEligibility {
         // Must be a Mob
         if (!(entity instanceof Mob mob)) {
             return new EligibilityResult(ExclusionReason.NOT_MOB);
+        }
+
+        if (mob.isRemoved() || !mob.isAlive() || mob.isDeadOrDying() || mob.deathTime > 0) {
+            return new EligibilityResult(ExclusionReason.DEAD_OR_REMOVED);
+        }
+        if (mob.isPassenger() || mob.isVehicle() || mob.getLeashData() != null) {
+            return new EligibilityResult(ExclusionReason.ATTACHED);
+        }
+        // Modded animal menus need not expose their owner. Avoid detaching an inventory while
+        // a nearby player can still move its contents through a live menu.
+        for (Player player : mob.level().players()) {
+            if (player.containerMenu != player.inventoryMenu && player.distanceToSqr(mob) <= 16 * 16) {
+                return new EligibilityResult(ExclusionReason.OPEN_INVENTORY);
+            }
         }
 
         // Check exclusion list (bosses, warden, elder guardian, etc.)

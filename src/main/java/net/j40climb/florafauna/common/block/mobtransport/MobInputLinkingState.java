@@ -38,7 +38,9 @@ public final class MobInputLinkingState {
     }
 
     // ConcurrentHashMap allows safe concurrent access from multiple threads
-    private static final Map<UUID, GlobalPos> linkingPlayers = new ConcurrentHashMap<>();
+    private record Selection(GlobalPos origin, MobTransferData.Station station, long revision) {}
+
+    private static final Map<UUID, Selection> linkingPlayers = new ConcurrentHashMap<>();
 
     //? if neoforge {
     @SubscribeEvent
@@ -58,7 +60,15 @@ public final class MobInputLinkingState {
      * @param inputPos The MobInput block position
      */
     public static void setLinkingFrom(Player player, BlockPos inputPos) {
-        linkingPlayers.put(player.getUUID(), GlobalPos.of(player.level().dimension(), inputPos.immutable()));
+        clearLinking(player);
+        if (player.level().getBlockEntity(inputPos) instanceof MobInputBlockEntity input && !input.isPaired()) {
+            linkingPlayers.put(player.getUUID(), new Selection(GlobalPos.of(player.level().dimension(), inputPos.immutable()),
+                    input.station(), input.pairingRevision()));
+        }
+    }
+
+    static void invalidate(MobTransferData.Station station) {
+        linkingPlayers.values().removeIf(selection -> selection.station().equals(station));
     }
 
     /**
@@ -69,9 +79,13 @@ public final class MobInputLinkingState {
      */
     @Nullable
     public static BlockPos getLinkingFrom(Player player) {
-        GlobalPos origin = linkingPlayers.get(player.getUUID());
-        if (origin == null) return null;
-        if (origin.dimension().equals(player.level().dimension())) return origin.pos();
+        Selection selection = linkingPlayers.get(player.getUUID());
+        if (selection == null) return null;
+        GlobalPos origin = selection.origin();
+        if (origin.dimension().equals(player.level().dimension()) && player.level().hasChunkAt(origin.pos())
+                && player.level().getBlockEntity(origin.pos()) instanceof MobInputBlockEntity input
+                && selection.station().equals(input.station()) && selection.revision() == input.pairingRevision()
+                && !input.isPaired()) return origin.pos();
         clearLinking(player);
         return null;
     }

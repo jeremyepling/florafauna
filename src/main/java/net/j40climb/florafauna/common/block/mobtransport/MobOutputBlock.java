@@ -135,7 +135,6 @@ public class MobOutputBlock extends BaseEntityBlock implements BonemealableBlock
                 BlockEntity inputBe = level.getBlockEntity(inputPos);
                 if (inputBe instanceof MobInputBlockEntity mobInput) {
                     mobInput.pairWithOutput(pos);
-                    output.pairInput(inputPos);
                 }
                 break;
             }
@@ -169,9 +168,8 @@ public class MobOutputBlock extends BaseEntityBlock implements BonemealableBlock
             BlockEntity inputBe = level.getBlockEntity(linkingFrom);
             BlockEntity outputBe = level.getBlockEntity(pos);
 
-            if (inputBe instanceof MobInputBlockEntity mobInput && outputBe instanceof MobOutputBlockEntity mobOutput) {
-                mobInput.pairWithOutput(pos);
-                mobOutput.pairInput(linkingFrom);
+            if (inputBe instanceof MobInputBlockEntity mobInput && outputBe instanceof MobOutputBlockEntity
+                    && mobInput.pairWithOutput(pos)) {
                 MobInputLinkingState.clearLinking(player);
                 player.sendOverlayMessage(
                         Component.translatable("message.florafauna.mob_input.paired_to_output",
@@ -186,6 +184,10 @@ public class MobOutputBlock extends BaseEntityBlock implements BonemealableBlock
         if (stack.isEmpty()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof MobOutputBlockEntity output) {
+                if (output.blocked()) {
+                    player.sendOverlayMessage(Component.translatable("message.florafauna.mob_transport.release_blocked"));
+                    return InteractionResult.SUCCESS;
+                }
                 int inputs = output.getInputCount();
                 int queued = output.getPendingReleaseCount();
                 player.sendOverlayMessage(
