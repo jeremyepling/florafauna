@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " T ",
+    "IRI",
+    "TTT"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "florafauna:threadroot",
+    "T": "minecraft:stone"
+  },
+  "result": {
+    "id": "florafauna:tier1_mining_anchor",
+    "count": 1
+  }
+}

@@ -131,7 +131,8 @@ public class FloraFaunaModelProvider extends ModelProvider {
                 .filter(x -> !x.getRegisteredName().equals("florafauna:slime_grate"))
                 .filter(x -> !x.getRegisteredName().equals("florafauna:ferric_poppy"))
                 .filter(x -> !x.getRegisteredName().equals("florafauna:symbiotic_pollen"))
-                .filter(x -> !x.getRegisteredName().equals("florafauna:resonant_bloom"));
+                .filter(x -> !x.getRegisteredName().equals("florafauna:resonant_bloom"))
+                .filter(x -> !x.getRegisteredName().equals("florafauna:threadroot"));
     }
 
     @Override
@@ -151,6 +152,7 @@ public class FloraFaunaModelProvider extends ModelProvider {
                 .filter(x -> !x.equals(FloraFaunaRegistry.SLIME_GRATE))
                 .filter(x -> !x.equals(FloraFaunaRegistry.SILK_LINE))
                 .filter(x -> !x.equals(FloraFaunaRegistry.FERRIC_POPPY))
-                .filter(x -> !x.equals(FloraFaunaRegistry.RESONANT_BLOOM));
+                .filter(x -> !x.equals(FloraFaunaRegistry.RESONANT_BLOOM))
+                .filter(x -> !x.equals(FloraFaunaRegistry.THREADROOT));
     }
 }

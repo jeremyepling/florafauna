@@ -1,0 +1,228 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#leaf",
+    "root": "minecraft:block/rooted_dirt",
+    "stem": "minecraft:block/stripped_mangrove_log",
+    "leaf": "minecraft:block/moss_block",
+    "bud": "minecraft:block/raw_gold_block"
+  },
+  "elements": [
+    {
+      "from": [6, 0, 6],
+      "to": [10, 1, 10],
+      "faces": {
+        "north": {"texture": "#root"},
+        "east": {"texture": "#root"},
+        "south": {"texture": "#root"},
+        "west": {"texture": "#root"},
+        "up": {"texture": "#root"},
+        "down": {"texture": "#root"}
+      }
+    },
+    {
+      "from": [7, 1, 7],
+      "to": [9, 9, 9],
+      "faces": {
+        "north": {"texture": "#stem"},
+        "east": {"texture": "#stem"},
+        "south": {"texture": "#stem"},
+        "west": {"texture": "#stem"},
+        "up": {"texture": "#stem"},
+        "down": {"texture": "#stem"}
+      }
+    },
+    {
+      "from": [4, 2, 7],
+      "to": [7, 4, 9],
+      "faces": {
+        "north": {"texture": "#stem"},
+        "east": {"texture": "#stem"},
+        "south": {"texture": "#stem"},
+        "west": {"texture": "#stem"},
+        "up": {"texture": "#stem"},
+        "down": {"texture": "#stem"}
+      }
+    },
+    {
+      "from": [3, 3, 6],
+      "to": [6, 5, 10],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [3, 5, 7],
+      "to": [5, 7, 9],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [9, 3, 7],
+      "to": [12, 5, 9],
+      "faces": {
+        "north": {"texture": "#stem"},
+        "east": {"texture": "#stem"},
+        "south": {"texture": "#stem"},
+        "west": {"texture": "#stem"},
+        "up": {"texture": "#stem"},
+        "down": {"texture": "#stem"}
+      }
+    },
+    {
+      "from": [10, 4, 6],
+      "to": [13, 6, 10],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [11, 6, 7],
+      "to": [13, 8, 9],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [7, 3, 4],
+      "to": [9, 5, 7],
+      "faces": {
+        "north": {"texture": "#stem"},
+        "east": {"texture": "#stem"},
+        "south": {"texture": "#stem"},
+        "west": {"texture": "#stem"},
+        "up": {"texture": "#stem"},
+        "down": {"texture": "#stem"}
+      }
+    },
+    {
+      "from": [6, 4, 3],
+      "to": [10, 6, 6],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [7, 6, 3],
+      "to": [9, 8, 5],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [7, 2, 9],
+      "to": [9, 4, 12],
+      "faces": {
+        "north": {"texture": "#stem"},
+        "east": {"texture": "#stem"},
+        "south": {"texture": "#stem"},
+        "west": {"texture": "#stem"},
+        "up": {"texture": "#stem"},
+        "down": {"texture": "#stem"}
+      }
+    },
+    {
+      "from": [6, 3, 10],
+      "to": [10, 5, 13],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [7, 5, 11],
+      "to": [9, 7, 13],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [6, 8, 6],
+      "to": [10, 10, 10],
+      "faces": {
+        "north": {"texture": "#leaf"},
+        "east": {"texture": "#leaf"},
+        "south": {"texture": "#leaf"},
+        "west": {"texture": "#leaf"},
+        "up": {"texture": "#leaf"},
+        "down": {"texture": "#leaf"}
+      }
+    },
+    {
+      "from": [7, 10, 7],
+      "to": [9, 12, 9],
+      "faces": {
+        "north": {"texture": "#bud"},
+        "east": {"texture": "#bud"},
+        "south": {"texture": "#bud"},
+        "west": {"texture": "#bud"},
+        "up": {"texture": "#bud"},
+        "down": {"texture": "#bud"}
+      }
+    },
+    {
+      "from": [11, 8, 7],
+      "to": [13, 9, 9],
+      "faces": {
+        "north": {"texture": "#bud"},
+        "east": {"texture": "#bud"},
+        "south": {"texture": "#bud"},
+        "west": {"texture": "#bud"},
+        "up": {"texture": "#bud"},
+        "down": {"texture": "#bud"}
+      }
+    },
+    {
+      "from": [7, 8, 3],
+      "to": [9, 9, 5],
+      "faces": {
+        "north": {"texture": "#bud"},
+        "east": {"texture": "#bud"},
+        "south": {"texture": "#bud"},
+        "west": {"texture": "#bud"},
+        "up": {"texture": "#bud"},
+        "down": {"texture": "#bud"}
+      }
+    }
+  ]
+}
