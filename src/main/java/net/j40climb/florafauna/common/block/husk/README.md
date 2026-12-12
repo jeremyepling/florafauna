@@ -4,7 +4,11 @@ Death recovery system that preserves player inventory and symbiote progression.
 
 ## Overview
 
-When a player with a bonded symbiote dies, their inventory is stored in a Symbiotic Husk placed near the death location. The husk type depends on the player's symbiote state at death, determining whether abilities are restored upon retrieval.
+When a bonded player dies, an owner-only husk marks the recovery site. The player’s private saved data holds the inventory, the death ID and the marker location. The server records only the original 41 slots and leaves extra equipment slots to their normal handlers. Death cancellation and keepInventory bypass recovery entirely. Vanilla handles Vanishing items.
+
+An owner can retrieve items from an older husk after another death. Only the current restoration death ID can reactivate the bond. The owner must restore the bond before unbinding or resetting it. Breaking the active husk also restores the bond.
+
+When the owner returns to a loaded recovery site, the server replaces a missing marker and updates the locator if it moves. A copied marker at a different position cannot pay out. Old saves migrate when the owner uses the husk. If the old block is removed first, its contents wait in the Overworld’s saved data until the owner returns.
 
 ## How It Works
 
@@ -46,13 +50,13 @@ When a player with a bonded symbiote dies, their inventory is stored in a Symbio
 
 | Death Scenario | Husk Placement |
 |----------------|----------------|
-| In fluid | Highest air block above fluid column |
+| In fluid | First air cell above the fluid surface |
 | In air (falling) | First solid block below |
-| In void (below world) | Cocoon spawn, else world spawn |
+| In void (below world) | Beside the cocoon, else near world spawn |
 | Blocked position | Search upward (10 blocks), then radial (5 blocks) |
-| All searches fail | Cocoon spawn, else world spawn |
+| All searches fail | Beside the cocoon, else near world spawn |
 
-**Valid Placement**: Air or replaceable block with solid support below
+Placement uses dry, replaceable cells on solid ground or air immediately over a fluid surface. The regenerated End arrival platform and the selected respawn cells stay clear.
 
 ## Search Parameters
 
@@ -70,7 +74,7 @@ When a player with a bonded symbiote dies, their inventory is stored in a Symbio
 | Right-click (non-owner) | "This husk does not recognize you" |
 | Inventory full | Remaining items stay in husk |
 | All items retrieved | Husk transitions to BROKEN |
-| Break husk (owner) | Items drop to ground |
+| Break husk (owner) | Remaining items drop once. A vetoed drop waits for a retry. |
 | Break husk (non-owner) | Prevented |
 
 ## Item Transfer Priority

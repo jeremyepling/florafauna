@@ -1,8 +1,5 @@
 package net.j40climb.florafauna.common.block.husk;
 
-import net.j40climb.florafauna.common.symbiote.data.PlayerSymbioteData;
-import net.j40climb.florafauna.common.symbiote.data.SymbioteState;
-import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -58,12 +55,7 @@ public final class HuskInteractionHandler {
             return InteractionResult.PASS;
         }
 
-        boolean transferred = husk.transferItemsToPlayer(player);
-
-        // If this is a restoration husk, restore symbiote abilities
-        if (huskType == HuskType.RESTORATION) {
-            restoreSymbiote(player);
-        }
+        boolean transferred = HuskRecoveryService.claim(player, husk, false);
 
         if (husk.getBlockState().getValue(HuskBlock.HUSK_TYPE) == HuskType.BROKEN) {
             level.playSound(null, pos, SoundEvents.SCULK_BLOCK_BREAK, SoundSource.BLOCKS, 0.9F, 0.9F);
@@ -73,31 +65,5 @@ public final class HuskInteractionHandler {
             level.playSound(null, pos, SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 0.5F, 0.95F);
         }
         return InteractionResult.SUCCESS;
-    }
-
-    /**
-     * Restore the player's symbiote to BONDED_ACTIVE state.
-     * Called when interacting with a RESTORATION husk.
-     */
-    private static void restoreSymbiote(ServerPlayer player) {
-        PlayerSymbioteData data = net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA);
-
-        // Only restore if currently weakened
-        if (data.symbioteState() != SymbioteState.BONDED_WEAKENED) {
-            return;
-        }
-
-        // Restore to BONDED_ACTIVE and clear restoration husk tracking
-        PlayerSymbioteData restored = data
-                .withSymbioteState(SymbioteState.BONDED_ACTIVE)
-                .clearRestorationHusk();
-
-        net.j40climb.florafauna.platform.AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, restored);
-
-        // Display restoration message
-        player.sendSystemMessage(
-                Component.translatable("symbiote.florafauna.abilities_restored")
-                        .withStyle(style -> style.withColor(0x9B59B6).withItalic(true))
-        );
     }
 }

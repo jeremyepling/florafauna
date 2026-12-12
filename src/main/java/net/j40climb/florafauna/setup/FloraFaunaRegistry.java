@@ -19,6 +19,8 @@ import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChambe
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
 import net.j40climb.florafauna.common.block.husk.HuskBlock;
 import net.j40climb.florafauna.common.block.husk.HuskBlockEntity;
+import net.j40climb.florafauna.common.block.husk.HuskRecovery;
+import net.j40climb.florafauna.common.block.cocoonchamber.CocoonRespawnHandler;
 import net.j40climb.florafauna.common.block.mininganchor.Tier1MiningAnchorBlock;
 import net.j40climb.florafauna.common.block.mininganchor.Tier1MiningAnchorBlockEntity;
 import net.j40climb.florafauna.common.block.mininganchor.Tier2MiningAnchorBlock;
@@ -440,6 +442,21 @@ public class FloraFaunaRegistry {
                     builder -> builder.persistent(PodContents.CODEC).networkSynchronized(PodContents.STREAM_CODEC));
 
     // ==================== ATTACHMENT TYPES ====================
+
+    // Server-only attachments. Never synchronize other players' inventories or saved spawn settings.
+    public static final Supplier<AttachmentType<HuskRecovery>> HUSK_RECOVERY =
+            ATTACHMENT_TYPES.register("husk_recovery", () ->
+                    AttachmentBuilder.builder(() -> HuskRecovery.EMPTY)
+                            .serialize(HuskRecovery.CODEC.fieldOf("husk_recovery"))
+                            .copyOnDeath()
+                            .build());
+
+    public static final Supplier<AttachmentType<CocoonRespawnHandler.Spawn>> PREVIOUS_SPAWN =
+            ATTACHMENT_TYPES.register("previous_spawn", () ->
+                    AttachmentBuilder.builder(() -> CocoonRespawnHandler.Spawn.EMPTY)
+                            .serialize(CocoonRespawnHandler.Spawn.CODEC.fieldOf("previous_spawn"))
+                            .copyOnDeath()
+                            .build());
 
     public static final Supplier<AttachmentType<PlayerSymbioteData>> PLAYER_SYMBIOTE_DATA =
             ATTACHMENT_TYPES.register("player_symbiote_data", () ->

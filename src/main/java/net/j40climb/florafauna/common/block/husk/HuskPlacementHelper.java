@@ -1,11 +1,13 @@
 package net.j40climb.florafauna.common.block.husk;
 
+import net.j40climb.florafauna.common.block.cocoonchamber.CocoonRespawnHandler;
 import net.j40climb.florafauna.common.symbiote.data.PlayerSymbioteData;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * Helper for finding valid husk placement positions on player death.
  *
  * Placement rules (from spec):
- * - Death in fluid → highest air block above column
+ * - Death in fluid → first air block above the surface
  * - Death in air → first solid block below
  * - Void death → cocoon spawn, else world spawn
  * - Blocked → upward then radial search
@@ -37,193 +39,187 @@ public final class HuskPlacementHelper {
      */
     @Nullable
     public static Placement findPlacementPosition(ServerPlayer player, BlockPos deathPos, ServerLevel level) {
+        var spawn = CocoonRespawnHandler.currentSpawn(player);
+        var data = net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA);
+        var search = new Search(level, spawn, data);
         // 1. Check for void death (Y < world minimum)
         if (deathPos.getY() < level.getMinY()) {
-            return getFallbackSpawn(player, level);
+            return getFallbackSpawn(level, spawn, data);
         }
 
         // 2. Check if death in fluid
-        if (level.getFluidState(deathPos).isSource()) {
-            BlockPos aboveFluid = findHighestAirAbove(level, deathPos);
-            if (aboveFluid != null && isValidPlacement(level, aboveFluid)) {
+        if (!level.getFluidState(deathPos).isEmpty()) {
+            BlockPos aboveFluid = search.surface(deathPos);
+            if (aboveFluid != null) {
                 return new Placement(level, aboveFluid);
             }
         }
 
         // 3. Check if death in air (no solid below immediate position)
         if (!level.getBlockState(deathPos.below()).isSolid()) {
-            BlockPos belowSolid = findFirstSolidBelow(level, deathPos);
-            if (belowSolid != null && isValidPlacement(level, belowSolid)) {
+            BlockPos belowSolid = search.findFirstSolidBelow(deathPos);
+            if (belowSolid != null) {
                 return new Placement(level, belowSolid);
             }
         }
 
         // 4. Try direct placement at death location
-        if (isValidPlacement(level, deathPos)) {
+        if (search.isValidPlacement(deathPos)) {
             return new Placement(level, deathPos);
         }
 
         // 5. Search upward
-        BlockPos upward = searchUpward(level, deathPos);
+        BlockPos upward = search.searchUpward(deathPos);
         if (upward != null) {
             return new Placement(level, upward);
         }
 
         // 6. Search radially
-        BlockPos radial = searchRadial(level, deathPos);
+        BlockPos radial = search.searchRadial(deathPos);
         if (radial != null) {
             return new Placement(level, radial);
         }
 
         // 7. Fallback to cocoon spawn or world spawn
-        return getFallbackSpawn(player, level);
+        return getFallbackSpawn(level, spawn, data);
     }
 
-    /**
-     * Check if a position is valid for husk placement.
-     * Valid: air or replaceable block with solid support below.
-     */
-    private static boolean isValidPlacement(Level level, BlockPos pos) {
-        if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
-            return false;
+    private record Search(ServerLevel level, @Nullable CocoonRespawnHandler.Spawn spawn, PlayerSymbioteData data) {
+        private boolean reserved(BlockPos pos, @Nullable BlockPos origin) {
+            return origin != null && origin.getX() == pos.getX() && origin.getZ() == pos.getZ()
+                    && pos.getY() >= origin.getY() && pos.getY() <= origin.getY() + 2;
         }
-        BlockState state = level.getBlockState(pos);
-        BlockState below = level.getBlockState(pos.below());
 
-        boolean canPlace = state.isAir() || state.canBeReplaced();
-        boolean hasSolidSupport = below.isSolid();
+        private boolean available(BlockPos pos) {
+            if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) return false;
+            if (level.dimension().equals(Level.END)) {
+                BlockPos end = ServerLevel.END_SPAWN_POINT;
+                if (Math.abs(pos.getX() - end.getX()) <= 2 && Math.abs(pos.getZ() - end.getZ()) <= 2
+                        && Math.abs(pos.getY() - end.getY()) <= 2) return false;
+            }
+            if (spawn != null && spawn.location().dimension().equals(level.dimension())
+                    && reserved(pos, spawn.location().pos())) return false;
+            if (level.dimension().equals(data.cocoonSpawnDim()) && reserved(pos, data.cocoonSpawnPos())) return false;
+            BlockState state = level.getBlockState(pos);
+            return state.getFluidState().isEmpty() && (state.isAir() || state.canBeReplaced());
+        }
 
-        return canPlace && hasSolidSupport;
-    }
+        private boolean isValidPlacement(BlockPos pos) {
+            return available(pos) && level.getBlockState(pos.below()).isSolid();
+        }
 
-    /**
-     * Find the highest air block above a fluid column.
-     */
-    private static BlockPos findHighestAirAbove(Level level, BlockPos start) {
-        BlockPos.MutableBlockPos pos = start.mutable();
+        @Nullable
+        private BlockPos surface(BlockPos start) {
+            var pos = start.mutable();
+            while (!level.isOutsideBuildHeight(pos) && !level.getFluidState(pos).isEmpty()) pos.move(Direction.UP);
+            return available(pos) && level.getBlockState(pos).isAir() ? pos.immutable() : null;
+        }
 
-        // Search upward from the death position
-        for (int y = start.getY(); y <= level.getMaxY(); y++) {
-            pos.setY(y);
+        /**
+         * Find the first solid block below and return the position above it.
+         */
+        private BlockPos findFirstSolidBelow(BlockPos start) {
+            BlockPos.MutableBlockPos pos = start.mutable();
 
-            if (!level.getFluidState(pos).isSource()) {
-                // Found air above fluid
-                if (isValidPlacement(level, pos)) {
+            for (int y = start.getY(); y > level.getMinY(); y--) {
+                pos.setY(y);
+
+                if (isValidPlacement(pos)) return pos.immutable();
+            }
+
+            return null;
+        }
+
+        /**
+         * Search upward from a position for a valid placement.
+         */
+        private BlockPos searchUpward(BlockPos start) {
+            BlockPos.MutableBlockPos pos = start.mutable();
+
+            for (int dy = 1; dy <= MAX_UPWARD_SEARCH; dy++) {
+                pos.setY(start.getY() + dy);
+
+                if (pos.getY() > level.getMaxY()) {
+                    break;
+                }
+
+                if (isValidPlacement(pos)) {
                     return pos.immutable();
                 }
             }
+
+            return null;
         }
 
-        return null;
-    }
-
-    /**
-     * Find the first solid block below and return the position above it.
-     */
-    private static BlockPos findFirstSolidBelow(Level level, BlockPos start) {
-        BlockPos.MutableBlockPos pos = start.mutable();
-
-        for (int y = start.getY(); y > level.getMinY(); y--) {
-            pos.setY(y);
-
-            if (level.getBlockState(pos.below()).isSolid()) {
-                if (isValidPlacement(level, pos)) {
-                    return pos.immutable();
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Search upward from a position for a valid placement.
-     */
-    private static BlockPos searchUpward(Level level, BlockPos start) {
-        BlockPos.MutableBlockPos pos = start.mutable();
-
-        for (int dy = 1; dy <= MAX_UPWARD_SEARCH; dy++) {
-            pos.setY(start.getY() + dy);
-
-            if (pos.getY() > level.getMaxY()) {
-                break;
-            }
-
-            if (isValidPlacement(level, pos)) {
-                return pos.immutable();
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Search radially around a position for valid placement.
-     */
-    private static BlockPos searchRadial(Level level, BlockPos center) {
-        for (int radius = 1; radius <= MAX_RADIAL_SEARCH; radius++) {
-            // Search in a square pattern at each radius
-            for (int dx = -radius; dx <= radius; dx++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    // Skip inner positions (already checked at smaller radius)
-                    if (Math.abs(dx) < radius && Math.abs(dz) < radius) {
-                        continue;
-                    }
-
-                    // Check at same Y level and nearby Y levels
-                    for (int dy = -2; dy <= 2; dy++) {
-                        BlockPos testPos = center.offset(dx, dy, dz);
-
-                        if (testPos.getY() < level.getMinY() ||
-                                testPos.getY() > level.getMaxY()) {
+        /**
+         * Search radially around a position for valid placement.
+         */
+        private BlockPos searchRadial(BlockPos center) {
+            for (int radius = 1; radius <= MAX_RADIAL_SEARCH; radius++) {
+                // Search in a square pattern at each radius
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        // Skip inner positions (already checked at smaller radius)
+                        if (Math.abs(dx) < radius && Math.abs(dz) < radius) {
                             continue;
                         }
 
-                        if (isValidPlacement(level, testPos)) {
-                            return testPos;
+                        // Check at same Y level and nearby Y levels
+                        for (int dy = -2; dy <= 2; dy++) {
+                            BlockPos testPos = center.offset(dx, dy, dz);
+
+                            if (testPos.getY() < level.getMinY() ||
+                                    testPos.getY() > level.getMaxY()) {
+                                continue;
+                            }
+
+                            if (isValidPlacement(testPos)) {
+                                return testPos;
+                            }
                         }
                     }
                 }
             }
+
+            return null;
         }
 
-        return null;
     }
 
     /**
      * Get a fallback spawn position (cocoon spawn or world spawn).
      */
     @Nullable
-    private static Placement getFallbackSpawn(ServerPlayer player, ServerLevel deathLevel) {
-        PlayerSymbioteData data = net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA);
+    private static Placement getFallbackSpawn(ServerLevel deathLevel, @Nullable CocoonRespawnHandler.Spawn selected,
+                                              PlayerSymbioteData data) {
         if (data.cocoonSpawnPos() != null && data.cocoonSpawnDim() != null) {
             ServerLevel cocoonLevel = deathLevel.getServer().getLevel(data.cocoonSpawnDim());
             if (cocoonLevel != null) {
-                Placement atCocoon = findNear(cocoonLevel, data.cocoonSpawnPos());
-                if (atCocoon != null) {
-                    return atCocoon;
-                }
+                var search = new Search(cocoonLevel, selected, data);
+                BlockPos lateral = search.searchRadial(data.cocoonSpawnPos());
+                if (lateral != null) return new Placement(cocoonLevel, lateral);
             }
         }
 
 //? if >1.21.1 {
         var spawn = deathLevel.getServer().getRespawnData();
         ServerLevel spawnLevel = deathLevel.getServer().getLevel(spawn.dimension());
-        return spawnLevel == null ? null : findNear(spawnLevel, spawn.pos());
+        return spawnLevel == null ? null : findNear(new Search(spawnLevel, selected, data), spawn.pos());
 //?} else {
 /*        ServerLevel spawnLevel = deathLevel.getServer().overworld();
-        return findNear(spawnLevel, spawnLevel.getSharedSpawnPos());
+        return findNear(new Search(spawnLevel, selected, data), spawnLevel.getSharedSpawnPos());
 *///?}
     }
 
     @Nullable
-    private static Placement findNear(ServerLevel level, BlockPos pos) {
-        if (isValidPlacement(level, pos)) {
+    private static Placement findNear(Search search, BlockPos pos) {
+        var level = search.level();
+        if (search.isValidPlacement(pos)) {
             return new Placement(level, pos);
         }
-        BlockPos nearby = searchUpward(level, pos);
+        BlockPos nearby = search.searchUpward(pos);
         if (nearby == null) {
-            nearby = searchRadial(level, pos);
+            nearby = search.searchRadial(pos);
         }
         return nearby == null ? null : new Placement(level, nearby);
     }

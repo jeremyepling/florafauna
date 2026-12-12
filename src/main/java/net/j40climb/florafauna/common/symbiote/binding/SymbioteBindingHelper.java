@@ -103,6 +103,10 @@ public final class SymbioteBindingHelper {
             return UnbindResult.failure("symbiote.florafauna.not_bonded");
         }
 
+        if (!currentData.symbioteState().areAbilitiesActive()) {
+            return UnbindResult.failure("symbiote.florafauna.recover_first");
+        }
+
         // Read current player state (progress tracker preserves memories)
         ProgressSignalTracker progressTracker = net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.SYMBIOTE_PROGRESS_ATTACHMENT);
 

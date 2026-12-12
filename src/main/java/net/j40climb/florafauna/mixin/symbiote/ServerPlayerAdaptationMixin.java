@@ -2,6 +2,8 @@ package net.j40climb.florafauna.mixin.symbiote;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.j40climb.florafauna.common.block.husk.HuskDeathHandler;
+import net.j40climb.florafauna.common.block.husk.HuskRecoveryService;
 import net.j40climb.florafauna.common.symbiote.abilities.DashPayload;
 import net.j40climb.florafauna.common.symbiote.onboarding.SymbioteOnboarding;
 import net.minecraft.core.BlockPos;
@@ -22,6 +24,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ServerPlayerAdaptationMixin {
     @Unique
     private boolean florafauna$dashLanding;
+
+    // Both loaders have resolved their death veto before vanilla starts distributing the drops.
+    @Inject(method = "die", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;dropAllDeathLoot(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V"))
+    private void florafauna$storeInventory(DamageSource source, CallbackInfo info) {
+        HuskDeathHandler.onPlayerDeath((ServerPlayer) (Object) this);
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void florafauna$repairMarkers(CallbackInfo info) {
+        var player = (ServerPlayer) (Object) this;
+        if (player.isAlive() && player.tickCount % 100 == 1) HuskRecoveryService.repairMarkers(player);
+    }
 
 //? if >1.21.1 {
     @WrapMethod(method = "checkFallDamage")

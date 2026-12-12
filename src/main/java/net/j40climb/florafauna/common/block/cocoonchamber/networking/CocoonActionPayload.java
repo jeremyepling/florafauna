@@ -16,14 +16,11 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 //? if >=26.3 {
 /*import net.minecraft.util.Prediction;
 *///?}
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
 //? if neoforge {
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -83,40 +80,7 @@ public record CocoonActionPayload(CocoonAction action, BlockPos chamberPos) impl
     }
 
     private static void handleSetSpawn(ServerPlayer player, BlockPos chamberPos) {
-        PlayerSymbioteData data = net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA);
-        ResourceKey<Level> currentDim = player.level().dimension();
-
-        // Snapshot current bed spawn (before we change it)
-//? if >1.21.1 {
-        ServerPlayer.RespawnConfig currentConfig = player.getRespawnConfig();
-        BlockPos currentRespawnPos = null;
-        ResourceKey<Level> currentRespawnDim = null;
-        if (currentConfig != null && currentConfig.respawnData() != null) {
-            currentRespawnPos = currentConfig.respawnData().pos();
-            currentRespawnDim = currentConfig.respawnData().dimension();
-        }
-//?} else {
-/*        BlockPos currentRespawnPos = player.getRespawnPosition();
-        ResourceKey<Level> currentRespawnDim = player.getRespawnDimension();
-*///?}
-
-        // Only snapshot if there's actually a bed spawn set (and it's not already a cocoon spawn)
-        PlayerSymbioteData updatedData;
-        if (currentRespawnPos != null && data.cocoonSpawnPos() == null) {
-            updatedData = data.withPreviousBedSpawn(currentRespawnPos, currentRespawnDim);
-        } else {
-            updatedData = data;
-        }
-
-        // Set cocoon spawn
-        updatedData = updatedData
-                .withCocoonSpawn(chamberPos, currentDim)
-                .withCocoonSpawnSetOnce(true);
-
-        net.j40climb.florafauna.platform.AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, updatedData);
-
-        // Set vanilla respawn to cocoon position (forced=true for explicit spawn point)
-        CocoonRespawnHandler.setSpawn(player, currentDim, chamberPos);
+        if (!CocoonRespawnHandler.selectSpawn(player, chamberPos)) return;
 
         // Trigger progression hook
         CocoonProgressionHooks.onCocoonSpawnSet(player, chamberPos);
@@ -138,17 +102,7 @@ public record CocoonActionPayload(CocoonAction action, BlockPos chamberPos) impl
             return;
         }
 
-        // Restore previous bed spawn if available
-        if (data.previousBedSpawnPos() != null && data.previousBedSpawnDim() != null) {
-            CocoonRespawnHandler.setSpawn(player, data.previousBedSpawnDim(), data.previousBedSpawnPos());
-        } else {
-            // Clear respawn entirely (will use world spawn)
-            CocoonRespawnHandler.setSpawn(player, Level.OVERWORLD, null);
-        }
-
-        // Clear cocoon spawn data
-        PlayerSymbioteData updatedData = data.withCocoonSpawn(null, null);
-        net.j40climb.florafauna.platform.AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, updatedData);
+        if (!CocoonRespawnHandler.clearSpawn(player)) return;
 
         player.sendSystemMessage(
                 Component.translatable("symbiote.florafauna.spawn_cleared")
