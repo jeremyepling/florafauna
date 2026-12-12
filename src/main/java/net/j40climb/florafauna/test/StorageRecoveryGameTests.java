@@ -1,6 +1,7 @@
 package net.j40climb.florafauna.test;
 
 import net.j40climb.florafauna.Config;
+import net.j40climb.florafauna.common.block.cocoonchamber.CocoonRespawnHandler;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberBlockEntity;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
 import net.j40climb.florafauna.common.block.iteminput.fieldrelay.FieldRelayBlockEntity;
@@ -78,6 +79,7 @@ final class StorageRecoveryGameTests {
     private static final BlockPos CENTER = new BlockPos(1, 1, 1);
 
     static void register(GameTestRegistrar tests) {
+        tests.structure("cocoon_respects_newer_dimension", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::changedSpawn);
         tests.test("containment_replacement_invalidates_menu", StorageRecoveryGameTests::staleMenu);
         tests.test("intake_and_relay_nonplayer_removal", StorageRecoveryGameTests::intakeRemoval);
         tests.test("intake_capacity_shrink_twice", StorageRecoveryGameTests::capacityShrink);
@@ -618,6 +620,33 @@ final class StorageRecoveryGameTests {
         owner.setGameMode(GameType.SURVIVAL);
         require(h, owner.gameMode.destroyBlock(husk.getBlockPos()) && h.getLevel().isEmptyBlock(husk.getBlockPos()),
                 "Owner could not break their husk");
+        h.succeed();
+    }
+
+    private static void changedSpawn(GameTestHelper h) {
+        var player = connectSurvivalPlayer(h);
+        try {
+            h.setBlock(CENTER, FloraFaunaRegistry.COCOON_CHAMBER.get());
+            var pos = h.absolutePos(CENTER);
+            require(h, CocoonRespawnHandler.selectSpawn(player, pos), "Could not select the cocoon");
+            // Another spawn selected at identical coordinates in a different dimension owns the next respawn.
+            //? if >1.21.1 {
+            player.setRespawnPosition(new ServerPlayer.RespawnConfig(
+                    LevelData.RespawnData.of(Level.END, pos, 45, 0), true), false);
+            //?} else {
+            /*player.setRespawnPosition(Level.END, pos, 45, true, false);
+            *///?}
+            var replacement = CocoonRespawnHandler.currentSpawn(player);
+            require(h, replacement != null && replacement.location().dimension().equals(Level.END)
+                            && replacement.location().pos().equals(pos), "Replacement spawn was not selected");
+            h.setBlock(CENTER, Blocks.AIR);
+            CocoonRespawnHandler.beforeRespawn(player);
+            require(h, replacement.equals(CocoonRespawnHandler.currentSpawn(player))
+                            && AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA).cocoonSpawnPos() == null,
+                    "Destroyed cocoon overwrote newer same-coordinate spawn or retained stale selection");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(player);
+        }
         h.succeed();
     }
 
