@@ -139,6 +139,10 @@ To update the shared dev world, follow these steps.
 3. To publish those world edits, run `.\scripts\save_dev_world.ps1` from the source checkout (add `-f` on a feature branch). This replaces the shared template.
 4. To distribute that template, run `.\scripts\sync_dev_world.ps1` from the main checkout. This replaces the other worktrees' dev saves. For playtesting, use the disposable copies below.
 
+### FloraFauna Field Garden
+
+Open the 26.1.2 **FloraFauna Field Garden** save for a walkthrough in the installed mod. Read the book at spawn and use the button opposite it to choose Survival or travel to one of 15 practice plots. Use `/function garden:home` to come back. [Player routes and fresh world builder](scripts/field_garden/README.md)
+
 ### Test plots
 
 Use the shared dev world for a walkthrough. The managed plots start at X 96, Z -48. Each setup comes from a checked-in Minecraft structure and can also run in its own world. In a development client with commands enabled, run these in chat.
