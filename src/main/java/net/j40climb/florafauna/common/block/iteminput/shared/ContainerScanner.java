@@ -36,7 +36,7 @@ public class ContainerScanner {
         return best;
     }
 
-    private static final java.util.Comparator<BlockPos> XYZ = java.util.Comparator.comparingInt(BlockPos::getX)
+    private static final java.util.Comparator<BlockPos> XYZ = java.util.Comparator.<BlockPos>comparingInt(BlockPos::getX)
             .thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ);
 
 
