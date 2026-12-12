@@ -1,8 +1,15 @@
 package net.j40climb.florafauna.test;
 
 import net.j40climb.florafauna.Config;
+import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberBlockEntity;
+import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
+import net.j40climb.florafauna.common.block.iteminput.fieldrelay.FieldRelayBlockEntity;
+import net.j40climb.florafauna.common.block.mininganchor.pod.Tier1PodBlockEntity;
+import net.j40climb.florafauna.common.block.vacuum.BlockDropData;
+import net.j40climb.florafauna.common.block.vacuum.ItemBuffer;
 import net.j40climb.florafauna.platform.AttachmentAccess;
 import net.j40climb.florafauna.common.block.husk.HuskBlock;
+import net.j40climb.florafauna.common.block.husk.HuskRecoveryService;
 import net.j40climb.florafauna.common.block.husk.HuskBlockEntity;
 import net.j40climb.florafauna.common.block.husk.HuskPlacementHelper;
 import net.j40climb.florafauna.common.block.husk.HuskDeathHandler;
@@ -30,6 +37,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.j40climb.florafauna.common.symbiote.onboarding.SymbioteOnboarding;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -67,12 +78,21 @@ final class StorageRecoveryGameTests {
     private static final BlockPos CENTER = new BlockPos(1, 1, 1);
 
     static void register(GameTestRegistrar tests) {
+        tests.test("containment_replacement_invalidates_menu", StorageRecoveryGameTests::staleMenu);
+        tests.test("intake_and_relay_nonplayer_removal", StorageRecoveryGameTests::intakeRemoval);
+        tests.test("intake_capacity_shrink_twice", StorageRecoveryGameTests::capacityShrink);
+        tests.test("intake_escaped_legacy_claim", StorageRecoveryGameTests::escapedClaim);
+        tests.structure("pod_nonplayer_removal_preserves_replacement", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::podRemoval);
         tests.test("pod_transactions", StorageRecoveryGameTests::podTransactions);
         tests.test("intake_claim_overflow", StorageRecoveryGameTests::intakeClaimOverflow);
+        tests.test("intake_named_partial_delivery", StorageRecoveryGameTests::namedDelivery);
         tests.test("intake_budgets", StorageRecoveryGameTests::intakeBudgets);
         tests.test("sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
         tests.structure("anchor_distinguishes_mining_from_berry_harvest", SMALL_TEST_ROOM, 100,
                 StorageRecoveryGameTests::blockDropOrigin);
+        tests.test("shared_pollen_grants_first_contact", StorageRecoveryGameTests::sharedPollen);
+        tests.structure("husk_old_remainder_cannot_restore_new_death", SMALL_TEST_ROOM, 100, StorageRecoveryGameTests::repeatDeath);
+        tests.test("husk_respects_inventory_rules", StorageRecoveryGameTests::inventoryRules);
         tests.test("husk_partial_recovery", StorageRecoveryGameTests::partialRecovery);
         tests.test("husk_rejects_visitor_mining", StorageRecoveryGameTests::huskOwnership);
         tests.test("void_husk_returns_to_cocoon_dimension", StorageRecoveryGameTests::voidHusk);
@@ -83,6 +103,122 @@ final class StorageRecoveryGameTests {
         tests.test("one_observation_per_damage_event", StorageRecoveryGameTests::damageObservations);
         tests.test("player_fall_damage_uses_symbiote_ability", StorageRecoveryGameTests::fallDamage);
         tests.test("containment_shift_click_preserves_counted_stacks", StorageRecoveryGameTests::containmentShiftClick);
+    }
+
+    private static ItemStack namedCopper(int count) {
+        var stack = new ItemStack(Items.COPPER_INGOT, count);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Counted copper"));
+        return stack;
+    }
+
+    private static void expectCopperDrops(GameTestHelper h, BlockPos pos, int expected) {
+        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1),
+                item -> item.getItem().is(Items.COPPER_INGOT));
+        require(h, drops.stream().allMatch(item -> ItemStack.isSameItemSameComponents(item.getItem(), namedCopper(1)))
+                        && drops.stream().mapToInt(item -> item.getItem().getCount()).sum() == expected,
+                "Expected exactly " + expected + " named copper in world drops");
+    }
+
+    private static void staleMenu(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.get());
+        var original = h.getBlockEntity(CENTER, ContainmentChamberBlockEntity.class);
+        var pos = original.getBlockPos();
+        var viewer = createTestPlayer(h);
+        viewer.setPos(Vec3.atCenterOf(pos.above()));
+        var breaker = createTestPlayer(h);
+        breaker.setGameMode(GameType.SURVIVAL);
+        original.handler.set(1, ItemResource.of(namedCopper(1)), 12);
+        var menu = new ContainmentChamberMenu(1, viewer.getInventory(), original,
+                new net.minecraft.world.inventory.SimpleContainerData(2));
+        require(h, menu.stillValid(viewer), "Original menu unusable");
+        require(h, breaker.gameMode.destroyBlock(pos), "Second player could not remove chamber");
+        h.setBlock(CENTER, FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.get());
+        var replacement = h.getBlockEntity(CENTER, ContainmentChamberBlockEntity.class);
+        viewer.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 7));
+        require(h, replacement != original && !menu.stillValid(viewer), "Same-position replacement revived menu");
+        require(h, menu.quickMoveStack(viewer, 37).isEmpty() && menu.quickMoveStack(viewer, 0).isEmpty(),
+                "Stale menu accepted a withdrawal or deposit");
+        require(h, viewer.getInventory().countItem(Items.COPPER_INGOT) == 0
+                        && breaker.getInventory().countItem(Items.COPPER_INGOT) == 0 && menu.getCarried().isEmpty()
+                        && viewer.getInventory().countItem(Items.IRON_INGOT) == 7
+                        && original.handler.getAmountAsInt(1) == 0 && replacement.handler.getAmountAsInt(1) == 0,
+                "Detached chamber retained, duplicated or stranded items");
+        expectCopperDrops(h, pos, 12);
+        h.succeed();
+    }
+
+    private static void intakeRemoval(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.ITEM_INPUT.get());
+        h.setBlock(CENTER.east(), FloraFaunaRegistry.FIELD_RELAY.get());
+        var input = h.getBlockEntity(CENTER, ItemInputBlockEntity.class);
+        var relay = h.getBlockEntity(CENTER.east(), FieldRelayBlockEntity.class);
+        input.getBuffer().add(namedCopper(12));
+        relay.getBuffer().add(namedCopper(5));
+        h.getLevel().destroyBlock(input.getBlockPos(), false);
+        h.getLevel().destroyBlock(relay.getBlockPos(), false);
+        require(h, input.getBuffer().isEmpty() && relay.getBuffer().isEmpty(), "Removed intake retained stock");
+        expectCopperDrops(h, input.getBlockPos(), 17);
+        h.succeed();
+    }
+
+    private static void podRemoval(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.TIER1_MINING_ANCHOR.get());
+        var anchor = h.getBlockEntity(CENTER, Tier1MiningAnchorBlockEntity.class);
+        require(h, anchor.addItems(namedCopper(17)) == 17, "Anchor could not stock a pod");
+        var pos = anchor.getPodPositions().getFirst();
+        var pod = (Tier1PodBlockEntity) h.getLevel().getBlockEntity(pos);
+        h.getLevel().destroyBlock(pos, false);
+        require(h, anchor.getPodCount() == 0 && pod.getStoredCount() == 0, "Destroyed pod retained link or stock");
+        h.getLevel().setBlockAndUpdate(pos, Blocks.DIAMOND_BLOCK.defaultBlockState());
+        var player = createTestPlayer(h);
+        player.setGameMode(GameType.SURVIVAL);
+        require(h, player.gameMode.destroyBlock(anchor.getBlockPos()) && h.getLevel().getBlockState(pos).is(Blocks.DIAMOND_BLOCK),
+                "Anchor removed the replacement diamond block");
+        expectCopperDrops(h, pos, 17);
+        h.succeed();
+    }
+
+    private static void capacityShrink(GameTestHelper h) {
+        var buffer = new ItemBuffer(4);
+        buffer.setStack(0, new ItemStack(Items.STONE, 64));
+        buffer.setStack(3, namedCopper(17));
+        var registries = h.getLevel().registryAccess();
+        for (int pass = 0; pass < 2; pass++) {
+            var restored = new ItemBuffer(1);
+            //? if >1.21.1 {
+            var reporter = net.minecraft.util.ProblemReporter.DISCARDING;
+            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(reporter, registries);
+            buffer.serialize(out);
+            restored.deserialize(net.minecraft.world.level.storage.TagValueInput.create(reporter, registries, out.buildResult()));
+            //?} else {
+            /*var tag = new net.minecraft.nbt.CompoundTag();
+            buffer.serialize(new net.j40climb.florafauna.compat.ValueOutput(tag, registries));
+            restored.deserialize(new net.j40climb.florafauna.compat.ValueInput(tag, registries));
+            *///?}
+            var extra = namedCopper(1);
+            require(h, !restored.canAccept(extra) && restored.add(extra) == 0 && ItemStack.matches(extra, namedCopper(1))
+                            && restored.getTotalItemCount() == 81,
+                    "Overflow became writable or lost items on reload " + pass);
+            buffer = restored;
+        }
+        require(h, ItemStack.matches(buffer.poll(), new ItemStack(Items.STONE, 64))
+                        && ItemStack.matches(buffer.poll(), namedCopper(17)) && buffer.isEmpty(),
+                "Could not withdraw the original named overflow after two reloads");
+        h.succeed();
+    }
+
+    private static void escapedClaim(GameTestHelper h) {
+        var site = Vec3.atCenterOf(h.absolutePos(CENTER));
+        var escaped = new ItemEntity(h.getLevel(), site.x, site.y, site.z, namedCopper(17));
+        var distant = h.absolutePos(CENTER).east(128);
+        AttachmentAccess.set(escaped, FloraFaunaRegistry.CLAIMED_ITEM_DATA,
+                ClaimedItemData.create(distant, h.getLevel().getGameTime() - 100, 20));
+        escaped.setPickUpDelay(Integer.MAX_VALUE);
+        require(h, h.getLevel().addFreshEntity(escaped), "Legacy item failed to join the level");
+        require(h, escaped.isAlive() && ItemStack.matches(escaped.getItem(), namedCopper(17))
+                        && !escaped.hasPickUpDelay() && !AttachmentAccess.get(escaped, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed(),
+                "Expired claim still prevented pickup outside collector range");
+        h.succeed();
     }
 
     private static void podTransactions(GameTestHelper h) {
@@ -128,11 +264,6 @@ final class StorageRecoveryGameTests {
         var pos = input.getBlockPos();
         var a = loose(h, pos, new ItemStack(Items.IRON_INGOT, 3));
         var b = loose(h, pos, new ItemStack(Items.IRON_INGOT, 2));
-        var complete = ClaimedItemData.create(pos, h.getLevel().getGameTime() - 100, 20);
-        for (ItemEntity drop : new ItemEntity[]{a, b}) {
-            net.j40climb.florafauna.platform.AttachmentAccess.set(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA, complete);
-            drop.setPickUpDelay(Integer.MAX_VALUE);
-        }
         input.tick(h.getLevel(), pos, input.getBlockState());
         require(h, buffer.getStack(0).getCount() == 64, "Expected one ingot stored");
         require(h, a.isAlive() && b.isAlive() && a.getItem().getCount() + b.getItem().getCount() == 4,
@@ -141,6 +272,30 @@ final class StorageRecoveryGameTests {
             require(h, !net.j40climb.florafauna.platform.AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed() && !drop.hasPickUpDelay(),
                     "Excess ingots stayed claimed");
         }
+        h.succeed();
+    }
+
+    private static void namedDelivery(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.ITEM_INPUT.get());
+        h.setBlock(CENTER.east(), FloraFaunaRegistry.STORAGE_ANCHOR.get());
+        h.setBlock(CENTER.west(), Blocks.CHEST);
+        var input = h.getBlockEntity(CENTER, ItemInputBlockEntity.class);
+        var anchor = h.getBlockEntity(CENTER.east(), StorageAnchorBlockEntity.class);
+        var chest = h.getBlockEntity(CENTER.west(), ChestBlockEntity.class);
+        input.pairWithAnchor(anchor.getBlockPos());
+        anchor.linkContainer(chest.getBlockPos());
+        for (int i = 1; i < chest.getContainerSize(); i++) chest.setItem(i, new ItemStack(Items.STONE, 64));
+        chest.setItem(0, namedCopper(59));
+        input.getBuffer().add(namedCopper(17));
+        input.tick(h.getLevel(), input.getBlockPos(), input.getBlockState());
+        require(h, ItemStack.matches(chest.getItem(0), namedCopper(64))
+                        && ItemStack.matches(input.getBuffer().peek(), namedCopper(12))
+                        && input.getBuffer().getTotalItemCount() == 12,
+                "Room for five should accept five named copper and leave twelve at the intake");
+        h.getLevel().destroyBlock(input.getBlockPos(), false);
+        expectCopperDrops(h, input.getBlockPos(), 12);
+        require(h, input.getBuffer().isEmpty() && ItemStack.matches(chest.getItem(0), namedCopper(64)),
+                "Removing the intake disturbed a committed partial delivery");
         h.succeed();
     }
 
@@ -167,11 +322,9 @@ final class StorageRecoveryGameTests {
         }
         require(h, input.getBuffer().getStack(0).getCount() == 63 && chest.countItem(Items.COBBLESTONE) == 1,
                 "Transfer exceeded the one-item budget");
-        var claim = net.j40climb.florafauna.platform.AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA);
-        require(h, claim.claimed() && claim.quantity() == 3, "Collection exceeded the three-item budget");
-        net.j40climb.florafauna.platform.AttachmentAccess.set(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA, ClaimedItemData.create(input.getBlockPos(),
-                h.getLevel().getGameTime() - 100, claim.animationDuration(), claim.quantity()));
-        input.tick(h.getLevel(), input.getBlockPos(), input.getBlockState());
+        require(h, ItemStack.matches(input.getBuffer().getStack(1), new ItemStack(Items.IRON_INGOT, 3))
+                        && !AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed(),
+                "Collection did not immediately commit exactly three ingots");
         require(h, drop.isAlive() && drop.getItem().getCount() == 61 && !drop.hasPickUpDelay(),
                 "Capped claim lost its unclaimed remainder");
         h.succeed();
@@ -216,7 +369,7 @@ final class StorageRecoveryGameTests {
 
         var anchor = h.getBlockEntity(CENTER, Tier1MiningAnchorBlockEntity.class);
         anchor.tick(level, anchor.getBlockPos(), anchor.getBlockState());
-        require(h, net.j40climb.florafauna.platform.AttachmentAccess.get(mined, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed()
+        require(h, !mined.isAlive() && anchor.getStoredCount() == 1
                         && berries.stream().noneMatch(item -> net.j40climb.florafauna.platform.AttachmentAccess.get(item, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed()),
                 "Block-drop-only anchor did not distinguish mining from right-click harvesting");
         h.startSequence().thenWaitUntil(() -> require(h, anchor.getStoredCount() == 1 && !mined.isAlive(),
@@ -239,7 +392,7 @@ final class StorageRecoveryGameTests {
         var anchor = h.getBlockEntity(CENTER, Tier1MiningAnchorBlockEntity.class);
         var pos = anchor.getBlockPos();
         var drop = loose(h, pos, new ItemStack(Items.DIAMOND, 8));
-        net.j40climb.florafauna.platform.AttachmentAccess.set(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA, ClaimedItemData.create(pos, h.getLevel().getGameTime() - 100, 20));
+        AttachmentAccess.set(drop, FloraFaunaRegistry.BLOCK_DROP_DATA, BlockDropData.create(h.getLevel().getGameTime()));
         int radius = Config.miningAnchorPodSpawnRadius;
         try {
             Config.miningAnchorPodSpawnRadius = 1;
@@ -259,6 +412,133 @@ final class StorageRecoveryGameTests {
         require(h, !net.j40climb.florafauna.platform.AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed() && !drop.hasPickUpDelay(),
                 "Sealed anchor retained its claim");
         h.succeed();
+    }
+
+    private static void sharedPollen(GameTestHelper h) {
+        var finder = createTestPlayer(h);
+        finder.setGameMode(GameType.SURVIVAL);
+        var recipient = connectSurvivalPlayer(h);
+        try {
+            h.setBlock(CENTER, Blocks.GRASS_BLOCK);
+            h.setBlock(CENTER.above(), FloraFaunaRegistry.RESONANT_BLOOM.get());
+            var flower = h.absolutePos(CENTER.above());
+            require(h, finder.gameMode.destroyBlock(flower), "Finder did not break bloom");
+            var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(flower).inflate(1),
+                    item -> item.getItem().is(FloraFaunaRegistry.SYMBIOTIC_POLLEN.get()));
+            require(h, drops.stream().mapToInt(item -> item.getItem().getCount()).sum() == 2
+                            && SymbioteOnboarding.hasBloomContact(finder) && !SymbioteOnboarding.hasBloomContact(recipient),
+                    "Finder should have first contact and two pollen to share");
+            var shared = drops.getFirst().getItem().split(1);
+            recipient.setItemInHand(InteractionHand.MAIN_HAND, shared);
+            shared.getItem().finishUsingItem(shared, h.getLevel(), recipient);
+            var prepared = AttachmentAccess.get(recipient, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA);
+            require(h, shared.isEmpty() && SymbioteOnboarding.hasBloomContact(recipient)
+                            && prepared.symbioteBindable() && prepared.pollenConsumedOnce()
+                            && drops.stream().mapToInt(item -> item.getItem().getCount()).sum() == 1,
+                    "Eating one shared pollen did not grant first contact and binding readiness");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(recipient);
+        }
+        h.succeed();
+    }
+
+    private static void useHusk(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos.above()), Direction.UP, pos, false);
+        level.getBlockState(pos).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    private static void repeatDeath(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = connectSurvivalPlayer(h);
+        var inventory = player.getInventory();
+        try {
+            h.setBlock(CENTER.below(), Blocks.STONE);
+            h.setBlock(CENTER.east(2).below(), Blocks.STONE);
+            var first = h.absolutePos(CENTER);
+            var second = h.absolutePos(CENTER.east(2));
+            player.setPos(Vec3.atBottomCenterOf(first));
+            AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA,
+                    PlayerSymbioteData.DEFAULT.withSymbioteState(SymbioteState.BONDED_ACTIVE));
+            inventory.setItem(7, namedCopper(17));
+            HuskDeathHandler.onPlayerDeath(player);
+            var oldId = h.getBlockEntity(CENTER, HuskBlockEntity.class).getDeathId();
+            require(h, inventory.isEmpty() && ItemStack.matches(HuskRecoveryService.storedItem(player, oldId, 7), namedCopper(17)),
+                    "First death lost named inventory");
+            for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+            inventory.setItem(0, namedCopper(59));
+            useHusk(player, level, first);
+            require(h, ItemStack.matches(inventory.getItem(0), namedCopper(64))
+                            && ItemStack.matches(HuskRecoveryService.storedItem(player, oldId, 7), namedCopper(12))
+                            && AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA).symbioteState() == SymbioteState.BONDED_ACTIVE,
+                    "Partial recovery did not restore the bond and retain twelve");
+            player.setPos(Vec3.atBottomCenterOf(second));
+            HuskDeathHandler.onPlayerDeath(player);
+            var newId = h.getBlockEntity(CENTER.east(2), HuskBlockEntity.class).getDeathId();
+            require(h, !oldId.equals(newId) && inventory.isEmpty(), "Second death reused old record");
+            level.destroyBlock(second, false);
+            HuskRecoveryService.repairMarkers(player);
+            require(h, newId.equals(h.getBlockEntity(CENTER.east(2), HuskBlockEntity.class).getDeathId()),
+                    "Destroyed marker was not rebuilt with original death identity");
+            useHusk(player, level, first);
+            useHusk(player, level, first);
+            var data = AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA);
+            require(h, inventory.countItem(Items.COPPER_INGOT) == 12 && HuskRecoveryService.storedItem(player, oldId, 7).isEmpty()
+                            && data.symbioteState() == SymbioteState.BONDED_WEAKENED && second.equals(data.restorationHuskPos())
+                            && ItemStack.matches(HuskRecoveryService.storedItem(player, newId, 0), namedCopper(64)),
+                    "Old husk paid twice or restored a newer death");
+            expectCopperDrops(h, second, 0);
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
+
+    private static void inventoryRules(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = connectSurvivalPlayer(h);
+        var rules = level.getGameRules();
+        //? if >1.21.1 {
+        boolean previous = rules.get(GameRules.KEEP_INVENTORY);
+        //?} else {
+        /*boolean previous = rules.getBoolean(GameRules.RULE_KEEPINVENTORY);
+        *///?}
+        try {
+            h.setBlock(CENTER.below(), Blocks.STONE);
+            player.setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER)));
+            AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA,
+                    PlayerSymbioteData.DEFAULT.withSymbioteState(SymbioteState.BONDED_ACTIVE));
+            var boots = new ItemStack(Items.IRON_BOOTS);
+            boots.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.VANISHING_CURSE), 1);
+            player.getInventory().setItem(0, namedCopper(17));
+            player.getInventory().setItem(1, boots.copy());
+            keepInventory(level, true);
+            HuskDeathHandler.onPlayerDeath(player);
+            require(h, ItemStack.matches(player.getInventory().getItem(0), namedCopper(17))
+                            && ItemStack.matches(player.getInventory().getItem(1), boots)
+                            && level.isEmptyBlock(h.absolutePos(CENTER)), "keepInventory created duplicate custody");
+            keepInventory(level, false);
+            clearDamageCooldown(player);
+            player.hurtServer(level, player.damageSources().generic(), Float.MAX_VALUE);
+            require(h, !player.isAlive(), "Expected a completed Survival death");
+            var id = h.getBlockEntity(CENTER, HuskBlockEntity.class).getDeathId();
+            require(h, player.getInventory().isEmpty() && ItemStack.matches(HuskRecoveryService.storedItem(player, id, 0), namedCopper(17))
+                            && HuskRecoveryService.storedItem(player, id, 1).isEmpty()
+                            && level.getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(CENTER)).inflate(2),
+                                    drop -> drop.getItem().is(Items.IRON_BOOTS) || drop.getItem().is(Items.COPPER_INGOT)).isEmpty(),
+                    "Vanishing item was recoverable or regular inventory was lost");
+        } finally {
+            keepInventory(level, previous);
+            level.getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
+
+    private static void keepInventory(ServerLevel level, boolean enabled) {
+        //? if >1.21.1 {
+        level.getGameRules().set(GameRules.KEEP_INVENTORY, enabled, level.getServer());
+        //?} else {
+        /*level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(enabled, level.getServer());
+        *///?}
     }
 
     private static void partialRecovery(GameTestHelper h) {
@@ -284,13 +564,13 @@ final class StorageRecoveryGameTests {
             require(h, fullHusk.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit).consumesAction(),
                     "Owner could not use the stocked husk");
             require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
-                            && ItemStack.matches(husk.handler.getResource(7).toStack(husk.handler.getAmountAsInt(7)), shards.copyWithCount(16))
+                            && ItemStack.matches(HuskRecoveryService.storedItem(player, husk.getDeathId(), 7), shards.copyWithCount(16))
                             && h.getBlockState(CENTER).getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION
                             && h.getBlockState(CENTER).getLightEmission() == 10,
                     "Partial pickup failed to preserve the named remainder or stocked husk state");
             fullHusk.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
             require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
-                            && husk.handler.getAmountAsInt(7) == 16
+                            && ItemStack.matches(HuskRecoveryService.storedItem(player, husk.getDeathId(), 7), shards.copyWithCount(16))
                             && h.getBlockState(CENTER).getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION,
                     "Retrying with a full inventory changed the remaining items or broke the husk");
             inventory.setItem(1, ItemStack.EMPTY);
@@ -333,6 +613,8 @@ final class StorageRecoveryGameTests {
     private static void voidHusk(GameTestHelper h) {
         h.setBlock(CENTER, FloraFaunaRegistry.COCOON_CHAMBER.get());
         h.setBlock(CENTER.above(), Blocks.AIR);
+        h.setBlock(CENTER.east(), Blocks.STONE);
+        h.setBlock(CENTER.east().above(), Blocks.AIR);
         ServerLevel overworld = h.getLevel();
         ServerLevel end = overworld.getServer().getLevel(Level.END);
         ServerPlayer player = h.makeMockServerPlayerInLevel();
@@ -340,7 +622,8 @@ final class StorageRecoveryGameTests {
         net.j40climb.florafauna.platform.AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA,
                 PlayerSymbioteData.DEFAULT.withCocoonSpawn(cocoon, overworld.dimension()));
         var placement = HuskPlacementHelper.findPlacementPosition(player, new BlockPos(0, end.getMinY() - 1, 0), end);
-        require(h, placement != null && placement.level() == overworld && placement.pos().equals(cocoon.above()),
+        require(h, placement != null && placement.level() == overworld
+                        && (placement.pos().getX() != cocoon.getX() || placement.pos().getZ() != cocoon.getZ()),
                 "Void fallback missed the cocoon dimension or overwrote the cocoon");
         overworld.getServer().getPlayerList().remove(player);
         h.succeed();
@@ -396,7 +679,7 @@ final class StorageRecoveryGameTests {
         java.util.function.Consumer<LivingDeathEvent> veto = event -> {
             if (event.getEntity() == player) event.setCanceled(true);
         };
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, LivingDeathEvent.class, veto);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, LivingDeathEvent.class, veto);
         removeVeto = () -> NeoForge.EVENT_BUS.unregister(veto);
         //?} else {
         /*removeVeto = net.j40climb.florafauna.test.fabric.FabricDeathVeto.block(player);
@@ -456,6 +739,15 @@ final class StorageRecoveryGameTests {
             hardLanding(h, player, landing, true, "rejected dash");
 
             AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(true));
+            DashPayload.dash(player);
+            // An accepted movement packet can still report grounded just before takeoff.
+            player.setOnGroundWithMovement(true, false, Vec3.ZERO);
+            player.doCheckFallDamage(0, 0, 0, true);
+            player.setOnGroundWithMovement(false, false, new Vec3(0, 1, 0));
+            player.doCheckFallDamage(0, 1, 0, false);
+            hardLanding(h, player, landing, false, "grounded sample before takeoff");
+            hardLanding(h, player, landing, true, "second landing after delayed takeoff");
+
             DashPayload.dash(player);
             // Remain on the floor after a level dash, then start an unrelated fall.
             player.setOnGroundWithMovement(true, false, Vec3.ZERO);
@@ -539,6 +831,7 @@ final class StorageRecoveryGameTests {
         var chamber = h.getBlockEntity(CENTER,
                 net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberBlockEntity.class);
         var player = createTestPlayer(h);
+        player.setPos(Vec3.atCenterOf(chamber.getBlockPos().above()));
         var inventory = player.getInventory();
         var countedCopper = new ItemStack(Items.COPPER_INGOT);
         countedCopper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,

@@ -1,6 +1,16 @@
 package net.j40climb.florafauna.test;
 
 import net.j40climb.florafauna.Config;
+import net.j40climb.florafauna.common.block.mobtransport.MobTransferData;
+import net.j40climb.florafauna.common.block.mobtransport.MobCaptureEligibility;
+import net.j40climb.florafauna.common.block.mobtransport.MobInputLinkingState;
+import net.j40climb.florafauna.common.mobsymbiote.MobSymbioteHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.server.level.ServerPlayer;
 import net.j40climb.florafauna.common.block.mobtransport.CapturedMobTicket;
 import net.j40climb.florafauna.common.block.mobtransport.MobInputBlockEntity;
 import net.j40climb.florafauna.common.block.mobtransport.MobOutputBlockEntity;
@@ -44,6 +54,12 @@ final class MobTransportReleaseGameTests {
     private static final BlockPos CENTER = new BlockPos(1, 1, 1);
 
     static void register(GameTestRegistrar tests) {
+        tests.structure("mob_input_rejects_dying_slime", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::dyingSlime);
+        tests.structure("mob_output_obstructed_exit", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::obstructedExit);
+        tests.structure("mob_output_saturation", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::saturation);
+        tests.structure("mob_output_retry_fairness", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::fairRetry);
+        tests.structure("mob_output_direct_removal", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::directRemoval);
+        tests.structure("mob_input_stale_link", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::staleLink);
         tests.structure("mob_output_retries_canceled_spawn", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::regularRetry);
         tests.structure("mob_output_retains_failed_release_during_break", SMALL_TEST_ROOM, 100, h -> breakRetry(h, false));
         tests.structure("mob_input_retains_failed_release_during_break", SMALL_TEST_ROOM, 100, h -> breakRetry(h, true));
@@ -72,6 +88,159 @@ final class MobTransportReleaseGameTests {
         //?} else {
         /*return net.j40climb.florafauna.test.fabric.FabricSpawnVeto.block(h.getLevel(), id);
         *///?}
+    }
+
+    private static void dyingSlime(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.MOB_INPUT.get());
+        h.setBlock(CENTER.east(3), FloraFaunaRegistry.MOB_OUTPUT.get());
+        var level = h.getLevel();
+        var input = h.getBlockEntity(CENTER, MobInputBlockEntity.class);
+        var output = h.getBlockEntity(CENTER.east(3), MobOutputBlockEntity.class);
+        input.pairWithOutput(output.getBlockPos());
+        var slime = h.spawn(EntityType.SLIME, CENTER.above());
+        slime.setSize(4, true);
+        MobSymbioteHelper.applyMobSymbioteLevel1(slime, level.getGameTime());
+        require(h, MobCaptureEligibility.isEligible(slime, level.getGameTime()), "Healthy bonded slime was ineligible");
+        slime.setHealth(0);
+        input.tick(level, input.getBlockPos(), input.getBlockState());
+        require(h, !slime.isRemoved() && !MobCaptureEligibility.isEligible(slime, level.getGameTime())
+                        && input.getBuffer().isEmpty() && output.getPendingReleaseCount() == 0
+                        && !MobTransferData.get(level).contains(slime.getUUID()),
+                "Dying slime was captured before its normal split");
+        h.succeed();
+    }
+
+    private static void retry(MobOutputBlockEntity output, GameTestHelper h) {
+        for (int i = 0; i < Config.releaseCheckIntervalTicks; i++) {
+            output.tick(h.getLevel(), output.getBlockPos(), output.getBlockState());
+        }
+    }
+
+    private static void obstructedExit(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.MOB_OUTPUT.get());
+        h.setBlock(CENTER.above(2), Blocks.STONE);
+        var output = h.getBlockEntity(CENTER, MobOutputBlockEntity.class);
+        var level = h.getLevel();
+        UUID id = UUID.randomUUID();
+        require(h, output.acceptTicket(cow(h, id, 0)), "Output rejected fixture cow");
+        output.tick(level, output.getBlockPos(), output.getBlockState());
+        require(h, level.getEntity(id) == null && output.getPendingReleaseCount() == 1,
+                "Adult cow released into one-block headroom");
+        h.setBlock(CENTER.above(2), Blocks.AIR);
+        retry(output, h);
+        var released = level.getEntity(id);
+        require(h, released != null && released.isAlive() && output.getPendingReleaseCount() == 0
+                        && !MobTransferData.get(level).contains(id), "Cleared exit failed to release original cow");
+        h.startSequence().thenIdle(5).thenExecute(() -> require(h,
+                level.getEntity(id) == released && released instanceof net.minecraft.world.entity.LivingEntity living
+                        && living.getHealth() == living.getMaxHealth(), "Released cow took damage or disappeared")).thenSucceed();
+    }
+
+    private static void saturation(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.MOB_OUTPUT.get());
+        var output = h.getBlockEntity(CENTER, MobOutputBlockEntity.class);
+        var level = h.getLevel();
+        List<UUID> accepted = new ArrayList<>();
+        for (int i = 0; i < MobTransferData.OUTPUT_CAPACITY; i++) {
+            var id = UUID.randomUUID();
+            require(h, output.acceptTicket(cow(h, id, 0)), "Rejected passenger before reaching output capacity");
+            accepted.add(id);
+        }
+        UUID excess = UUID.randomUUID();
+        require(h, !output.acceptTicket(cow(h, excess, 0)) && !MobTransferData.get(level).contains(excess)
+                        && output.getPendingReleaseCount() == accepted.size(),
+                "Full output consumed an excess ticket");
+        for (var id : accepted) {
+            retry(output, h);
+            require(h, level.getEntity(id) != null && !MobTransferData.get(level).contains(id),
+                    "Draining full output lost passenger " + id);
+            level.getEntity(id).discard();
+        }
+        require(h, output.getPendingReleaseCount() == 0, "Drained output retained tickets");
+        h.succeed();
+    }
+
+    private static void fairRetry(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.MOB_OUTPUT.get());
+        var output = h.getBlockEntity(CENTER, MobOutputBlockEntity.class);
+        var level = h.getLevel();
+        UUID blocked = UUID.randomUUID();
+        UUID next = UUID.randomUUID();
+        require(h, output.acceptTicket(cow(h, blocked, 0)) && output.acceptTicket(cow(h, next, 0)),
+                "Output did not accept two distinct tickets");
+        require(h, !output.acceptTicket(cow(h, blocked, 0)), "Same UUID accepted twice");
+        var veto = cancelPassenger(h, blocked);
+        try {
+            output.tick(level, output.getBlockPos(), output.getBlockState());
+            require(h, level.getEntity(next) == null && output.getPendingReleaseCount() == 2,
+                    "Output retried multiple passengers in a single interval");
+            retry(output, h);
+            require(h, level.getEntity(next) != null && level.getEntity(blocked) == null && output.getPendingReleaseCount() == 1,
+                    "A rejected UUID starved the next eligible passenger");
+        } finally {
+            veto.run();
+        }
+        retry(output, h);
+        require(h, level.getEntity(blocked) != null && output.getPendingReleaseCount() == 0,
+                "Deferred passenger did not release once the veto cleared");
+        h.succeed();
+    }
+
+    private static void directRemoval(GameTestHelper h) {
+        h.setBlock(CENTER.below(), Blocks.STONE);
+        h.setBlock(CENTER, FloraFaunaRegistry.MOB_OUTPUT.get());
+        var output = h.getBlockEntity(CENTER, MobOutputBlockEntity.class);
+        var level = h.getLevel();
+        var data = MobTransferData.get(level);
+        UUID id = UUID.randomUUID();
+        require(h, output.acceptTicket(cow(h, id, 0)), "Output rejected fixture cow");
+        var veto = cancelPassenger(h, id);
+        try {
+            level.destroyBlock(output.getBlockPos(), false);
+            data.recoverOrphans(level);
+            require(h, level.isEmptyBlock(output.getBlockPos()) && level.getEntity(id) == null && data.contains(id),
+                    "Direct removal lost a vetoed passenger");
+        } finally {
+            veto.run();
+        }
+        h.startSequence().thenWaitUntil(() -> require(h, level.getEntity(id) != null && !data.contains(id)
+                        && Component.literal("Passenger").equals(level.getEntity(id).getCustomName()),
+                "No automatic recovery of orphaned passenger")).thenSucceed();
+    }
+
+    private static void useOutput(GameTestHelper h, ServerPlayer player, BlockPos pos) {
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos.above()), Direction.UP, pos, false);
+        h.getLevel().getBlockState(pos).useItemOn(ItemStack.EMPTY, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    private static void staleLink(GameTestHelper h) {
+        h.setBlock(CENTER, FloraFaunaRegistry.MOB_INPUT.get());
+        h.setBlock(CENTER.east(), FloraFaunaRegistry.MOB_OUTPUT.get());
+        h.setBlock(CENTER.south(), FloraFaunaRegistry.MOB_OUTPUT.get());
+        var input = h.getBlockEntity(CENTER, MobInputBlockEntity.class);
+        var first = h.getBlockEntity(CENTER.east(), MobOutputBlockEntity.class);
+        var second = h.getBlockEntity(CENTER.south(), MobOutputBlockEntity.class);
+        var a = createTestPlayer(h);
+        var b = createTestPlayer(h);
+        try {
+            MobInputLinkingState.setLinkingFrom(a, input.getBlockPos());
+            MobInputLinkingState.setLinkingFrom(b, input.getBlockPos());
+            useOutput(h, a, first.getBlockPos());
+            useOutput(h, b, second.getBlockPos());
+            require(h, first.getBlockPos().equals(input.getPairedOutputPos()) && first.getInputCount() == 1
+                            && second.getInputCount() == 0, "Stale selection redirected a committed route");
+            input.unpairOutput();
+            MobInputLinkingState.setLinkingFrom(b, input.getBlockPos());
+            h.getLevel().destroyBlock(input.getBlockPos(), false);
+            h.setBlock(CENTER, FloraFaunaRegistry.MOB_INPUT.get());
+            useOutput(h, b, second.getBlockPos());
+            require(h, !h.getBlockEntity(CENTER, MobInputBlockEntity.class).isPaired() && second.getInputCount() == 0,
+                    "Stale selection paired a replacement input");
+        } finally {
+            MobInputLinkingState.onLogout(a);
+            MobInputLinkingState.onLogout(b);
+        }
+        h.succeed();
     }
 
     private static void regularRetry(GameTestHelper h) {
@@ -104,7 +273,7 @@ final class MobTransportReleaseGameTests {
         var input = h.getBlockEntity(CENTER, MobInputBlockEntity.class);
         var output = h.getBlockEntity(CENTER.east(), MobOutputBlockEntity.class);
         input.pairWithOutput(output.getBlockPos());
-        var transport = breakInput ? input : output;
+        BlockEntity transport = breakInput ? input : output;
         var player = createTestPlayer(h);
         player.setGameMode(GameType.SURVIVAL);
         UUID first = UUID.randomUUID();
@@ -143,7 +312,7 @@ final class MobTransportReleaseGameTests {
         var input = h.getBlockEntity(CENTER, MobInputBlockEntity.class);
         var output = h.getBlockEntity(CENTER.east(), MobOutputBlockEntity.class);
         input.pairWithOutput(output.getBlockPos());
-        var target = hitInput ? input : output;
+        BlockEntity target = hitInput ? input : output;
         BlockPos pos = target.getBlockPos();
         UUID first = UUID.randomUUID();
         UUID blocked = UUID.randomUUID();
