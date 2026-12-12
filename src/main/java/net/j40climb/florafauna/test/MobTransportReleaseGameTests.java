@@ -5,12 +5,10 @@ import net.j40climb.florafauna.common.block.mobtransport.CapturedMobTicket;
 import net.j40climb.florafauna.common.block.mobtransport.MobInputBlockEntity;
 import net.j40climb.florafauna.common.block.mobtransport.MobOutputBlockEntity;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
+import net.j40climb.florafauna.common.util.EntityPersistence;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -19,21 +17,17 @@ import net.minecraft.world.entity.EntityType;
 *///?}
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
+//? if >1.21.1 {
 import net.minecraft.world.level.ServerExplosion;
+//?}
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.TagValueOutput;
 //? if neoforge {
 import net.neoforged.bus.api.EventPriority;
 //?}
 //? if neoforge {
 import net.neoforged.neoforge.common.NeoForge;
 //?}
-//? if neoforge {
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-//?} else {
-/*import net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent;
-*///?}
 //? if neoforge {
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 //?}
@@ -44,18 +38,17 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import static net.j40climb.florafauna.test.FloraFaunaGameTests.createTestPlayer;
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerStructureTest;
 import static net.j40climb.florafauna.test.FloraFaunaGameTests.SMALL_TEST_ROOM;
 
 final class MobTransportReleaseGameTests {
     private static final BlockPos CENTER = new BlockPos(1, 1, 1);
 
-    static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerStructureTest(event, env, "mob_output_retries_canceled_spawn", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::regularRetry);
-        registerStructureTest(event, env, "mob_output_retains_failed_release_during_break", SMALL_TEST_ROOM, 100, h -> breakRetry(h, false));
-        registerStructureTest(event, env, "mob_input_retains_failed_release_during_break", SMALL_TEST_ROOM, 100, h -> breakRetry(h, true));
-        registerStructureTest(event, env, "mob_output_explosion_release_retry", SMALL_TEST_ROOM, 100, h -> explosionRetry(h, false));
-        registerStructureTest(event, env, "mob_input_explosion_release_retry", SMALL_TEST_ROOM, 100, h -> explosionRetry(h, true));
+    static void register(GameTestRegistrar tests) {
+        tests.structure("mob_output_retries_canceled_spawn", SMALL_TEST_ROOM, 100, MobTransportReleaseGameTests::regularRetry);
+        tests.structure("mob_output_retains_failed_release_during_break", SMALL_TEST_ROOM, 100, h -> breakRetry(h, false));
+        tests.structure("mob_input_retains_failed_release_during_break", SMALL_TEST_ROOM, 100, h -> breakRetry(h, true));
+        tests.structure("mob_output_explosion_release_retry", SMALL_TEST_ROOM, 100, h -> explosionRetry(h, false));
+        tests.structure("mob_input_explosion_release_retry", SMALL_TEST_ROOM, 100, h -> explosionRetry(h, true));
     }
 
     private static CapturedMobTicket cow(GameTestHelper h, UUID id, long readyAt) {
@@ -63,9 +56,8 @@ final class MobTransportReleaseGameTests {
         var cow = EntityType.COW.create(level, EntitySpawnReason.TRIGGERED);
         cow.setUUID(id);
         cow.setCustomName(Component.literal("Passenger"));
-        var tag = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        cow.saveWithoutId(tag);
-        return CapturedMobTicket.create(EntityType.COW, tag.buildResult(), 0, readyAt, h.absolutePos(CENTER), level.dimension());
+        var tag = EntityPersistence.save(cow);
+        return CapturedMobTicket.create(EntityType.COW, tag, 0, readyAt, h.absolutePos(CENTER), level.dimension());
     }
 
     private static Runnable cancelPassenger(GameTestHelper h, UUID id) {
@@ -189,7 +181,11 @@ final class MobTransportReleaseGameTests {
 
     private static void explosionHit(GameTestHelper h, BlockPos pos, Explosion.BlockInteraction mode, List<ItemStack> drops) {
         var level = h.getLevel();
+//? if >1.21.1 {
         var blast = new ServerExplosion(level, null, null, null, Vec3.atCenterOf(pos), 1, false, mode);
+//?} else {
+/*        var blast = new Explosion(level, null, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 1, false, mode);
+*///?}
         level.getBlockState(pos).onExplosionHit(level, pos, blast, (stack, at) -> drops.add(stack));
     }
 

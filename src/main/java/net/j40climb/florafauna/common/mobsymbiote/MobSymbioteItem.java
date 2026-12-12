@@ -10,7 +10,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if >1.21.1 {
 import net.minecraft.world.item.component.TooltipDisplay;
+//?}
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
@@ -81,12 +83,21 @@ public class MobSymbioteItem extends Item {
 
     @SuppressWarnings("deprecation")
     @Override
+//? if >1.21.1 {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay tooltipDisplay,
                                 Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+//?} else {
+/*    public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> lines, TooltipFlag tooltipFlag) {
+        Consumer<Component> tooltipComponents = lines::add;
+*///?}
         tooltipComponents.accept(
                 Component.translatable("tooltip.florafauna.mob_symbiote")
                         .withStyle(style -> style.withColor(0x9B59B6).withItalic(true))
         );
+//? if >1.21.1 {
         super.appendHoverText(stack, context, tooltipDisplay, tooltipComponents, tooltipFlag);
+//?} else {
+/*        super.appendHoverText(stack, context, lines, tooltipFlag);
+*///?}
     }
 }

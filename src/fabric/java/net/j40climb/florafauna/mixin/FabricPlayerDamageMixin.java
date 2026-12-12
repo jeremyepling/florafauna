@@ -14,7 +14,11 @@ abstract class FabricPlayerDamageMixin {
     // Player overrides actuallyHurt. Match NeoForge Pre: after armor and magic, before absorption.
     @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;getDamageAfterMagicAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F"))
+//? if >1.21.1 {
     private float florafauna$modifyDamage(float amount, ServerLevel level, DamageSource source, float incoming) {
+//?} else {
+/*    private float florafauna$modifyDamage(float amount, DamageSource source, float incoming) {
+*///?}
         Player player = (Player) (Object) this;
         float damage = SymbioteAbilityEvents.onLivingDamage(player, source, amount);
         ObservationEvents.onLivingDamage(player, source, damage);

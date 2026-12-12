@@ -112,6 +112,14 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
         return new ContainmentChamberMenu(containerId, playerInventory, this, this.data);
     }
 
+    //? if neoforge && >=26.4 {
+    /*@Override
+    public void writeClientSideData(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu,
+                                    net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(getBlockPos());
+    }
+    *///?}
+
     public void drops() {
         SimpleContainer inventory = new SimpleContainer(this.handler.size());
         for (int i = 0; i < this.handler.size(); i++) {
@@ -122,11 +130,13 @@ public class ContainmentChamberBlockEntity extends BlockEntity implements MenuPr
         Containers.dropContents(this.level, this.worldPosition, inventory);
     }
 
+//? if >1.21.1 {
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         drops();
         super.preRemoveSideEffects(pos, state);
     }
+//?}
 
     @Override
     protected void saveAdditional(ValueOutput output) {

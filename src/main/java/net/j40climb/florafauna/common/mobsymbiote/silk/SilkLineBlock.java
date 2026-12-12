@@ -15,7 +15,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+//? if >1.21.1 {
 import net.minecraft.world.level.ScheduledTickAccess;
+//?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -86,8 +88,19 @@ public class SilkLineBlock extends Block {
         *///?}
     }
 
+//? if >1.21.1 {
     @Override protected InteractionResult useItemOn(ItemStack tool, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+//?} else {
+/*    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack tool, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        return net.j40climb.florafauna.compat.BlockInteraction.convert(useWithItem(tool, state, level, pos, player, hand, hit));
+    }
+
+    private InteractionResult useWithItem(ItemStack tool, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+*///?}
         if (!isShears(tool) || !player.mayBuild() || !canCut(level, pos, state)) return InteractionResult.PASS;
         if (level instanceof ServerLevel server) {
             server.setBlockAndUpdate(pos, state.setValue(CUT, true));
@@ -98,8 +111,13 @@ public class SilkLineBlock extends Block {
         return InteractionResult.SUCCESS;
     }
 
+//? if >1.21.1 {
     @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
             Direction dir, BlockPos neighbor, BlockState neighborState, RandomSource random) {
+//?} else {
+/*    @Override protected BlockState updateShape(BlockState state, Direction dir, BlockState neighborState,
+            net.minecraft.world.level.LevelAccessor ticks, BlockPos pos, BlockPos neighbor) {
+*///?}
         if (dir.getAxis() == state.getValue(AXIS)) ticks.scheduleTick(pos, this, 1);
         return state;
     }

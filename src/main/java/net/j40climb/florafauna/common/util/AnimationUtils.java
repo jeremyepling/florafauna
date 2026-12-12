@@ -41,8 +41,12 @@ public class AnimationUtils {
             // Swap pre and post targets for correct interpolation when reversed
             reversedKeyframes[i] = new Keyframe(
                     newTimestamp,
+//? if >1.21.1 {
                     original.postTarget(),
                     original.preTarget(),
+//?} else {
+/*                    original.target(),
+*///?}
                     original.interpolation()
             );
         }

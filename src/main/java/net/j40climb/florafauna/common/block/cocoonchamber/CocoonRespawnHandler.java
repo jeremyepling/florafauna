@@ -94,15 +94,10 @@ public class CocoonRespawnHandler {
     private static void restorePreviousBedSpawn(ServerPlayer player, PlayerSymbioteData data) {
         // Restore previous bed spawn if available
         if (data.previousBedSpawnPos() != null && data.previousBedSpawnDim() != null) {
-            LevelData.RespawnData respawnData = LevelData.RespawnData.of(
-                    data.previousBedSpawnDim(),
-                    data.previousBedSpawnPos(),
-                    0f, 0f
-            );
-            player.setRespawnPosition(new ServerPlayer.RespawnConfig(respawnData, true), true);
+            setSpawn(player, data.previousBedSpawnDim(), data.previousBedSpawnPos());
         } else {
             // Clear respawn entirely (will use world spawn)
-            player.setRespawnPosition(null, true);
+            setSpawn(player, Level.OVERWORLD, null);
         }
 
         // Clear cocoon spawn data but preserve previous bed spawn for future use
@@ -114,5 +109,13 @@ public class CocoonRespawnHandler {
                 Component.translatable("symbiote.florafauna.cocoon_destroyed")
                         .withStyle(style -> style.withColor(0xFF6B6B))
         );
+    }
+    public static void setSpawn(ServerPlayer player, ResourceKey<Level> dimension, BlockPos pos) {
+        //? if >1.21.1 {
+        var respawn = pos == null ? null : new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(dimension, pos, 0f, 0f), true);
+        player.setRespawnPosition(respawn, true);
+        //?} else {
+        /*player.setRespawnPosition(dimension, pos, 0f, pos != null, true);
+        *///?}
     }
 }

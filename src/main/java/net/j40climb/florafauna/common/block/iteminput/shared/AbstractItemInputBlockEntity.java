@@ -13,21 +13,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-//? if neoforge {
-import net.neoforged.neoforge.transfer.ResourceHandler;
-//?} else {
-/*import net.j40climb.florafauna.platform.transfer.ResourceHandler;
-*///?}
-//? if neoforge {
-import net.neoforged.neoforge.transfer.item.ItemResource;
-//?} else {
-/*import net.j40climb.florafauna.platform.transfer.item.ItemResource;
-*///?}
-//? if neoforge {
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-//?} else {
-/*import net.j40climb.florafauna.platform.transfer.transaction.Transaction;
-*///?}
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -173,21 +158,12 @@ public abstract class AbstractItemInputBlockEntity extends AbstractVacuumBlockEn
         for (StorageDestination dest : destinations) {
             if (remaining <= 0) break;
 
-            ResourceHandler<ItemResource> handler = dest.getResourceHandler(level, null);
+            var handler = dest.getResourceHandler(level, null);
             if (handler == null) continue;
 
-            // Use the Transfer API with Transaction
-            ItemResource resource = ItemResource.of(stack);
-
-            try (Transaction tx = Transaction.openRoot()) {
-                int inserted = (int) handler.insert(resource, remaining, tx);
-                if (inserted > 0) {
-                    tx.commit();
-                    totalTransferred += inserted;
-                    remaining -= inserted;
-                }
-                // If nothing was inserted, transaction auto-aborts on close
-            }
+            int inserted = net.j40climb.florafauna.platform.StorageTransfer.insert(handler, stack, remaining, false);
+            totalTransferred += inserted;
+            remaining -= inserted;
         }
 
         return totalTransferred;

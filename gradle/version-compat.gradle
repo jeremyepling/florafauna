@@ -1,7 +1,26 @@
 stonecutter {
     replacements {
         string {
-            direction = project.minecraft_version == '26.3'
+            direction = stonecutter.eval(current.version, '>=26.4')
+            replace('RegisterGuiLayersEvent', 'RegisterHudLayersEvent')
+            replace('net.minecraft.client.renderer.RenderPipelines;', 'net.minecraft.client.gui.GuiPipeline;')
+            replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
+            replace('net.minecraft.world.level.block.SoundType;', 'net.minecraft.world.level.block.sounds.BlockSoundSets;')
+            replace('SoundType.AMETHYST)', 'BlockSoundSets.AMETHYST_BLOCK)')
+            ['COPPER', 'GRASS', 'METAL', 'NETHERITE_BLOCK', 'SCULK', 'STONE', 'WOOD', 'WOOL'].each { sound ->
+                replace("SoundType.${sound})", "BlockSoundSets.${sound})")
+            }
+            replace('properties.spawnEgg(', 'properties.spawns(')
+            replace('SoundEvents.SCULK_BLOCK_BREAK', 'SoundEvents.SCULK.breakSound().orElseThrow().value()')
+            replace('player.doCheckFallDamage(0, 0, 0, true)', 'player.updateFallDistanceAndCheckFallDamageForClientControlledEntity(Vec3.ZERO, true)')
+            replace('player.doCheckFallDamage(0, -1, 0, grounded)', 'player.updateFallDistanceAndCheckFallDamageForClientControlledEntity(new Vec3(0, -1, 0), grounded)')
+            replace('florafauna$landAfterDash(double dy, boolean onGround', 'florafauna$landAfterDash(boolean onGround')
+            replace('original.call(dy, onGround, state, pos)', 'original.call(onGround, state, pos)')
+            replace('Commands.LEVEL_GAMEMASTERS', 'net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS')
+            replace('getUpdateTag(HolderLookup.Provider', 'getUpdateTag(net.minecraft.core.HolderGetter.Provider')
+        }
+        string {
+            direction = stonecutter.eval(current.version, '>=26.3')
             replace('mc.screen', 'mc.gui.screen()')
             replace('mc.setScreen(', 'mc.gui.setScreen(')
             replace('Minecraft.getInstance().setScreen(', 'Minecraft.getInstance().gui.setScreen(')
@@ -10,21 +29,209 @@ stonecutter {
             replace('InputConstants.Type.KEYSYM', 'InputConstants.Type.KEYBOARD')
         }
         regex {
-            direction = project.minecraft_version == '26.3'
+            direction = stonecutter.eval(current.version, '>=26.1.2')
             replace(/(?<![\w.])BlockEvent\.BreakEvent\b/, 'BreakBlockEvent',
                     /(?<![\w.])BreakBlockEvent\b/, 'BlockEvent.BreakEvent')
         }
         // Match vanilla constants, leaving EntityType.Builder and FloraFaunaTags.EntityTypes alone.
         regex {
-            direction = project.minecraft_version == '26.3'
+            direction = stonecutter.eval(current.version, '>=26.3')
             replace(/(?<![\w.])EntityType\.(?=[A-Z_]+\b)/, 'EntityTypes.',
                     /(?<![\w.])EntityTypes\.(?=[A-Z_]+\b)/, 'EntityType.')
         }
         regex {
-            direction = project.minecraft_version == '26.3'
+            direction = stonecutter.eval(current.version, '>=26.3')
             replace(/\bEnderMan(?= enderman|\.class|;|\.DATA_CREEPY| via reflection)/, 'Enderman',
                     /\bEnderman(?= enderman|\.class|;|\.DATA_CREEPY| via reflection)/, 'EnderMan')
         }
     }
 }
 
+
+// 1.21.1 predates the render-state, registry-key and value-storage APIs used by 26.x.
+if (project.minecraft_version == '1.21.1') {
+    def legacyJava = rootProject.file('versions/1.21.1-shared/java')
+    sourceSets.main.java.srcDir legacyJava
+    def legacyResources = rootProject.file('versions/1.21.1-shared/resources')
+    sourceSets.main.resources.srcDir legacyResources
+    tasks.named('processResources') {
+        eachFile { resource ->
+            def override = new File(legacyResources, resource.path)
+            if (override.isFile() && resource.file != override) resource.exclude()
+        }
+    }
+    sourceSets.main.java.exclude 'net/j40climb/florafauna/test/SimpleGameTestInstance.java',
+            'net/j40climb/florafauna/test/fabric/RegisterGameTestsEvent.java',
+            'net/j40climb/florafauna/common/entity/gecko/GeckoRenderState.java',
+            'net/j40climb/florafauna/common/entity/lizard/LizardRenderState.java'
+    def generatedRoot = layout.buildDirectory.get().asFile
+    def targetJava = file('target/java')
+    sourceSets.main.java.exclude { entry ->
+        entry.file.toPath().startsWith(generatedRoot.toPath()) &&
+                (new File(legacyJava, entry.path).isFile() || new File(targetJava, entry.path).isFile())
+    }
+    if (project.name.endsWith('-neoforge')) {
+        stonecutter.replacements.string {
+            direction = true
+            replace('StorageAccess.get(h.getLevel(), pod.getBlockPos()', 'StorageAccess.pod(h.getLevel(), pod.getBlockPos()')
+            replace('StorageAccess.get(helper.getLevel(), absolutePos', 'StorageAccess.pod(helper.getLevel(), absolutePos')
+        }
+    }
+    stonecutter.replacements {
+        string {
+            direction = true
+            replace('net.minecraft.util.Util', 'net.minecraft.Util')
+            replace('net.minecraft.world.level.gamerules.GameRules', 'net.minecraft.world.level.GameRules')
+            replace('net.minecraft.world.entity.animal.cow.Cow', 'net.minecraft.world.entity.animal.Cow')
+            replace('net.minecraft.world.entity.animal.equine.', 'net.minecraft.world.entity.animal.horse.')
+            replace('net.minecraft.world.entity.animal.golem.', 'net.minecraft.world.entity.animal.')
+            replace('net.minecraft.world.entity.monster.spider.Spider', 'net.minecraft.world.entity.monster.Spider')
+            replace('net.minecraft.client.multiplayer.chat.GuiMessage', 'net.minecraft.client.GuiMessage')
+            replace('net.minecraft.world.level.storage.ValueInput', 'net.j40climb.florafauna.compat.ValueInput')
+            replace('net.minecraft.world.level.storage.ValueOutput', 'net.j40climb.florafauna.compat.ValueOutput')
+            replace('extends BlockEntity {', 'extends net.j40climb.florafauna.compat.StoredBlockEntity {')
+            replace('extends BlockEntity implements', 'extends net.j40climb.florafauna.compat.StoredBlockEntity implements')
+            replace('testInfo.id()', 'testInfo.getTestName()')
+            replace('test.id()', 'test.getTestName()')
+            replace('net.neoforged.neoforge.transfer.', 'net.j40climb.florafauna.platform.transfer.')
+            replace('helper.assertionException(', 'new net.minecraft.gametest.framework.GameTestAssertException(')
+            replace('h.assertionException(', 'new net.minecraft.gametest.framework.GameTestAssertException(')
+            replace('player.sendOverlayMessage(', 'net.j40climb.florafauna.compat.PlayerMessages.overlay(player, ')
+            replace('.getMinY()', '.getMinBuildHeight()')
+            replace('level.getMaxY()', '(level.getMaxBuildHeight() - 1)')
+            replace('.noCollision()', '.noCollission()')
+            replace('properties.useBlockDescriptionPrefix()', 'properties')
+            replace('SoundEvents.GENERIC_EAT.value()', 'SoundEvents.GENERIC_EAT')
+            replace('MobEffects.SPEED', 'MobEffects.MOVEMENT_SPEED')
+            replace('MobEffects.JUMP_BOOST', 'MobEffects.JUMP')
+            replace('ItemUseAnimation', 'UseAnim')
+            replace('create(level, EntitySpawnReason.COMMAND)', 'create(level)')
+            replace('create(level, EntitySpawnReason.NATURAL)', 'create(level)')
+            replace('create(level, EntitySpawnReason.LOAD)', 'create(level)')
+            replace('create(p.level(), EntitySpawnReason.COMMAND)', 'create(p.level())')
+            replace('create(level, EntitySpawnReason.TRIGGERED)', 'create(level)')
+            replace('create(pLevel, EntitySpawnReason.BREEDING)', 'create(pLevel)')
+            replace('create(level, EntitySpawnReason.BREEDING)', 'create(level)')
+            replace('create(serverLevel, EntitySpawnReason.TRIGGERED)', 'create(serverLevel)')
+            replace('guiGraphics.text(', 'guiGraphics.drawString(')
+            replace('graphics.text(', 'graphics.drawString(')
+            replace('CommonColors.DARK_GRAY', '0xFF404040')
+            replace('guiGraphics.pose().pushMatrix()', 'guiGraphics.pose().pushPose()')
+            replace('guiGraphics.pose().popMatrix()', 'guiGraphics.pose().popPose()')
+            replace('guiGraphics.pose().scale(0.5f, 0.5f)', 'guiGraphics.pose().scale(0.5f, 0.5f, 1f)')
+            replace('extractBackground(', 'renderBackground(')
+            replace('public void extractRenderState(', 'public void render(')
+            replace('super.extractRenderState(guiGraphics', 'super.render(guiGraphics')
+            replace('net.fabricmc.fabric.api.menu.v1.ExtendedMenuType', 'net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType')
+            replace('new ExtendedMenuType<>', 'new ExtendedScreenHandlerType<>')
+            replace('BlockBehaviour.Properties.of().setId(key)', 'BlockBehaviour.Properties.of()')
+            replace('new Item.Properties().setId(key)', 'new Item.Properties()')
+            replace('.build(GECKO_KEY)', '.build(GECKO_KEY.location().toString())')
+            replace('.build(LIZARD_KEY)', '.build(LIZARD_KEY.location().toString())')
+            replace('mob.is(FloraFaunaTags.', 'mob.getType().is(FloraFaunaTags.')
+            replace('entity.is(tag)', 'entity.getType().is(tag)')
+            replace('slime.oldPosition()', 'new Vec3(slime.xo, slime.yo, slime.zo)')
+            replace('blaze.kill(level)', 'blaze.kill()')
+            replace('enderman.kill(level)', 'enderman.kill()')
+            replace('biome.coldEnoughToSnow(pos, serverPlayer.level().getSeaLevel())', 'biome.coldEnoughToSnow(pos)')
+            replace('ParticleTypes.FIREFLY', 'ParticleTypes.GLOW')
+            replace('EntityType.COPPER_GOLEM', 'EntityType.IRON_GOLEM')
+            replace('Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)', 'source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS)')
+            replace('Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)).test(source)', 'source.hasPermission(2)')
+            replace('Set.of(), 0, 10, true)', 'Set.of(), 0, 10)')
+            replace('new net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider', 'new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory')
+            replace('PayloadTypeRegistry.clientboundPlay()', 'PayloadTypeRegistry.playS2C()')
+            replace('PayloadTypeRegistry.serverboundPlay()', 'PayloadTypeRegistry.playC2S()')
+            replace('net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab', 'net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup')
+            replace('FabricCreativeModeTab.builder()', 'FabricItemGroup.builder()')
+            replace('player.hurtServer(h.getLevel(), ', 'player.hurt(')
+            replace('player.hurtServer(helper.getLevel(), ', 'player.hurt(')
+            replace('golem.hurtServer(level, ', 'golem.hurt(')
+            replace('h.getBlockEntity(', 'net.j40climb.florafauna.test.LegacyTestBlocks.get(h, ')
+            replace('helper.getBlockEntity(', 'net.j40climb.florafauna.test.LegacyTestBlocks.get(helper, ')
+            replace('test.getBlockEntity(', 'net.j40climb.florafauna.test.LegacyTestBlocks.get(test, ')
+            replace('saved.getIntOr("y", 0)', 'saved.getInt("y")')
+            replace('saved.getIntOr("width", 0)', 'saved.getInt("width")')
+            replace('saved.getIntOr("height", 0)', 'saved.getInt("height")')
+            replace('saved.getIntOr("depth", 0)', 'saved.getInt("depth")')
+            replace('tool.hurtAndBreak(1, player, hand)', 'tool.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand))')
+            replace('FMLEnvironment.isProduction()', 'FMLEnvironment.production')
+            replace('FMLEnvironment.getDist()', 'FMLEnvironment.dist')
+            replace('net.neoforged.neoforge.client.network.ClientPacketDistributor', 'net.neoforged.neoforge.network.PacketDistributor')
+            replace('ClientPacketDistributor.sendToServer', 'PacketDistributor.sendToServer')
+            replace('InputConstants.MOUSE_BUTTON_4', 'org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_4')
+            replace('net.neoforged.neoforge.event.AddServerReloadListenersEvent', 'net.neoforged.neoforge.event.AddReloadListenerEvent')
+            replace('registerReloadListener(AddServerReloadListenersEvent', 'registerReloadListener(AddReloadListenerEvent')
+            replace('event.addListener(LISTENER_ID, new SymbioteDialogueLoader())', 'event.addListener(new SymbioteDialogueLoader())')
+            replace('net.neoforged.neoforge.client.gui.GuiLayer', 'net.minecraft.client.gui.LayeredDraw.Layer')
+            replace('implements GuiLayer', 'implements Layer')
+            replace('source.getPlayer().permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)', 'source.getPlayer().hasPermissions(2)')
+            replace('net.fabricmc.fabric.api.client.command.v2.ClientCommands', 'net.fabricmc.fabric.api.client.command.v2.ClientCommandManager')
+            replace('net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper', 'net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper')
+            replace('KeyMappingHelper.registerKeyMapping', 'KeyBindingHelper.registerKeyBinding')
+            replace('net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry', 'net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry')
+            replace('ModelLayerRegistry.registerModelLayer', 'EntityModelLayerRegistry.registerModelLayer')
+            replace('net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry', 'net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback')
+            replace('HudElementRegistry.addLast(DebugOverlay.LAYER_ID, new DebugOverlay()::render)', 'HudRenderCallback.EVENT.register(new DebugOverlay()::render)')
+            replace('player.connection.hasClientLoaded() && player.gameMode()', 'player.gameMode.getGameModeForPlayer()')
+            replace('setOnGroundWithMovement(true, false,', 'setOnGroundWithMovement(true,')
+            replace('setOnGroundWithMovement(grounded, false,', 'setOnGroundWithMovement(grounded,')
+            replace('getLongOr("florafauna:silk_ready_at",0)', 'getLong("florafauna:silk_ready_at")')
+            replace('get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)', 'getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)')
+            replace('create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED)', 'create(h.getLevel())')
+            replace('getValue(net.minecraft.resources.Identifier.withDefaultNamespace("zombie"))', 'get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("zombie"))')
+            replace('FMLLoader.getCurrent().getDist()', 'FMLLoader.getDist()')
+            replace('ClientTickEvents.END_LEVEL_TICK', 'ClientTickEvents.END_WORLD_TICK')
+            replace('isWithinBlockInteractionRange(pos, 0)', 'canInteractWithBlock(pos, 0)')
+            replace('getInventory().getSelectedSlot()', 'getInventory().selected')
+            replace('getInventory().getNonEquipmentItems().stream()', 'getInventory().items.stream()')
+            replace('ChunkPos.pack(centerX + dx, centerZ + dz)', 'ChunkPos.asLong(centerX + dx, centerZ + dz)')
+            replace('chunk.getPos().x()', 'chunk.getPos().x')
+            replace('chunk.getPos().z()', 'chunk.getPos().z')
+            replace('level.getServer().clockManager().moveToTimeMarker(level.dimensionType().defaultClock().orElseThrow(), ClockTimeMarkers.NOON)', 'level.setDayTime(6000)')
+            replace('level.getServer().setWeatherParameters(6000, 0, false, false)', 'level.setWeatherParameters(6000, 0, false, false)')
+            replace('mc.screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0))', 'mc.screen.keyPressed(InputConstants.KEY_ESCAPE, 0, 0)')
+            replace('getGameProfile().name()', 'getGameProfile().getName()')
+            replace('getMainRenderTarget(), 1, ignored -> {}', 'getMainRenderTarget(), ignored -> {}')
+            replace('getGameRules().get(GameRules.BLOCK_DROPS)', 'getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)')
+            replace('getGameRules().set(GameRules.BLOCK_DROPS, true,', 'getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS).set(true,')
+            replace('getGameRules().set(GameRules.KEEP_INVENTORY, false,', 'getGameRules().getRule(GameRules.RULE_KEEPINVENTORY).set(false,')
+            replace('getGameRules().set(GameRules.IMMEDIATE_RESPAWN, false,', 'getGameRules().getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN).set(false,')
+            replace('owner.kill(owner.level())', 'owner.kill()')
+            replace('p.kill(p.level())', 'p.kill()')
+            replace('player.teleportTo(player.level(),', 'player.teleportTo(player.serverLevel(),')
+            replace('var level = p.level();', 'var level = p.serverLevel();')
+            replace('ServerLevel level = p.level();', 'ServerLevel level = p.serverLevel();')
+            replace('getTextureLocation(geckoRenderer.createRenderState(gecko, 1))', 'getTextureLocation(gecko)')
+            replace('getTextureLocation(lizardRenderer.createRenderState(lizard, 1))', 'getTextureLocation(lizard)')
+            replace('DevPlot.RECOVERY.place(owner.level(),', 'DevPlot.RECOVERY.place(owner.serverLevel(),')
+            replace('DevPlot.TRANSPORT.place(p.level(),', 'DevPlot.TRANSPORT.place(p.serverLevel(),')
+            replace('DevPlot.PODS.place(p.level(),', 'DevPlot.PODS.place(p.serverLevel(),')
+            replace('p.level().getEntity(COW_ID)', 'p.serverLevel().getEntity(COW_ID)')
+            replace('p.level().getEntity(DOG)', 'p.serverLevel().getEntity(DOG)')
+            replace('p.level().getEntity(JELLY)', 'p.serverLevel().getEntity(JELLY)')
+            replace('mc.gameMode.interact(mc.player, spider, new EntityHitResult(spider),', 'mc.gameMode.interactAt(mc.player, spider, new EntityHitResult(spider),')
+            replace('mc.gameMode.interact(mc.player, cow, new EntityHitResult(cow,', 'mc.gameMode.interactAt(mc.player, cow, new EntityHitResult(cow,')
+            replace('ticket.entityNbt().read("UUID", UUIDUtil.CODEC).filter(COW_ID::equals).isPresent()', 'ticket.entityNbt().hasUUID("UUID") && ticket.entityNbt().getUUID("UUID").equals(COW_ID)')
+            replace('getInventory().setSelectedSlot(slot)', 'getInventory().selected = slot')
+            replace('getInventory().setSelectedSlot(0)', 'getInventory().selected = 0')
+            replace('getInventory().setSelectedSlot(1)', 'getInventory().selected = 1')
+            replace('Set.of(), 0, 0, true)', 'Set.of(), 0, 0)')
+            replace('Set.of(), 0, 10, true)', 'Set.of(), 0, 10)')
+            replace('Set.of(), 0, 25, true)', 'Set.of(), 0, 25)')
+            replace('Set.of(), 148, 18, true)', 'Set.of(), 148, 18)')
+            replace('Set.of(), 180, 5, true)', 'Set.of(), 180, 5)')
+            replace('mc.level.getEntity(COW_ID)', 'Playtest.clientEntity(mc, COW_ID)')
+            replace('mc.level.getEntity(DOG)', 'Playtest.clientEntity(mc, DOG)')
+            replace('h.makeMockServerPlayerInLevel()', 'connectSurvivalPlayer(h)')
+            replace('.identifier()', '.location()')
+            replace('.snapTo(', '.moveTo(')
+        }
+        regex {
+            direction = true
+            replace(/\bIdentifier\b/, 'ResourceLocation', /\bResourceLocation\b/, 'Identifier')
+            replace(/\bGuiGraphicsExtractor\b/, 'GuiGraphics', /\bGuiGraphics\b/, 'GuiGraphicsExtractor')
+            replace(/\bEntitySpawnReason\b/, 'MobSpawnType', /\bMobSpawnType\b/, 'EntitySpawnReason')
+        }
+    }
+}

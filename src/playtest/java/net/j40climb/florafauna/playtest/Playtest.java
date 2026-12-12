@@ -39,6 +39,14 @@ import java.util.function.Predicate;
 @EventBusSubscriber(modid = FloraFauna.MOD_ID, value = Dist.CLIENT)
 //?}
 public final class Playtest {
+    //? if <=1.21.1 {
+    /*static net.minecraft.world.entity.Entity clientEntity(Minecraft minecraft, java.util.UUID uuid) {
+        for (var entity : minecraft.level.entitiesForRendering()) {
+            if (entity.getUUID().equals(uuid)) return entity;
+        }
+        return null;
+    }
+    *///?}
     private static final Logger LOG = LogUtils.getLogger();
     private static final long TIMEOUT = Duration.ofSeconds(35).toNanos();
     private static Playtest active;
@@ -74,7 +82,11 @@ public final class Playtest {
             return true;
         });
         // The server ignores interaction packets until the client acknowledges the level load.
+//? if >1.21.1 {
         awaitServer("Wait for the server to accept player input", player -> player.connection.hasClientLoaded());
+//?} else {
+/*        awaitServer("Wait for the server to accept player input", player -> player.connection.isAcceptingMessages());
+*///?}
         switch (scenario) {
             case "companions" -> CompanionsPlaytest.steps(this, phase);
             case "plots" -> PlotsPlaytest.steps(this, phase);

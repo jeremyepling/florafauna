@@ -18,16 +18,24 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+//? if >1.21.1 {
 import net.minecraft.client.input.KeyEvent;
+//?}
+//? if >1.21.1 {
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
+//? if >1.21.1 {
 import net.minecraft.client.input.MouseButtonInfo;
+//?}
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.resources.Identifier;
+//? if >1.21.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if >=26.3 {
@@ -147,7 +155,11 @@ final class BarrierPlaytest {
                         && enabledButton(mc.screen, "gui.florafauna.mob_barrier.block_vision.off") != null);
         t.screenshot("barrier-editor-vision-off");
         t.client("Close the editor with Escape", mc -> Playtest.require(
+                //? if >=26.4 {
+                /*mc.screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false)), "Barrier editor ignored Escape"));
+                *///?} else {
                 mc.screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)), "Barrier editor ignored Escape"));
+                //?}
         t.awaitClient("Return to the world with the edited barrier item", mc -> mc.screen == null);
         t.client("Aim at the support for the edited barrier", mc ->
                 mc.player.lookAt(Anchor.EYES, Vec3.atBottomCenterOf(EDITED_BARRIER)));
@@ -228,16 +240,22 @@ final class BarrierPlaytest {
 
     private static Button enabledButton(Screen screen, String key) {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(button -> button.active && button.visible && button.getMessage().equals(Component.translatable(key)))
+                .filter(button -> button.isActive() && button.getMessage().equals(Component.translatable(key)))
                 .findFirst().orElse(null);
     }
 
     private static void clickButton(Minecraft mc, String key) {
         var button = enabledButton(mc.screen, key);
         Playtest.require(button != null, "Missing visible barrier editor button " + key);
+//? if >1.21.1 {
         var click = new MouseButtonEvent(button.getX() + button.getWidth() / 2.0,
                 button.getY() + button.getHeight() / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
         Playtest.require(mc.screen.mouseClicked(click, false), "Barrier editor ignored click on " + key);
+//?} else {
+/*        Playtest.require(mc.screen.mouseClicked(button.getX() + button.getWidth() / 2.0,
+                button.getY() + button.getHeight() / 2.0, InputConstants.MOUSE_BUTTON_LEFT),
+                "Barrier editor ignored click on " + key);
+*///?}
     }
 
     private static boolean compareFrames(Path screenshots) {

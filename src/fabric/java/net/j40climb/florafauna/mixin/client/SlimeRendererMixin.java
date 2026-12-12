@@ -1,3 +1,4 @@
+//? if >1.21.1 {
 package net.j40climb.florafauna.mixin.client;
 
 import net.j40climb.florafauna.common.block.slimegrate.SlimeSplitLayer;
@@ -32,3 +33,4 @@ abstract class SlimeRendererMixin {
     }
     *///?}
 }
+//?}

@@ -3,6 +3,7 @@ package net.j40climb.florafauna.common.block.mobtransport;
 import net.j40climb.florafauna.Config;
 import net.j40climb.florafauna.common.mobsymbiote.MobSymbioteHelper;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
+import net.j40climb.florafauna.common.util.EntityPersistence;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -12,13 +13,11 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -239,13 +238,7 @@ public class MobInputBlockEntity extends BlockEntity {
     }
 
     private void captureMob(Level level, Mob mob, long currentTick) {
-        // Serialize mob to NBT using TagValueOutput
-        TagValueOutput output = TagValueOutput.createWithContext(
-                ProblemReporter.DISCARDING,
-                level.registryAccess()
-        );
-        mob.saveWithoutId(output);
-        CompoundTag nbt = output.buildResult();
+        CompoundTag nbt = EntityPersistence.save(mob);
 
         // Calculate release delay
         int minDelay = Config.minTravelDelayTicks;

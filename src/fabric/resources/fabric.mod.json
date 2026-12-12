@@ -20,16 +20,13 @@
   "mixins": [
     "florafauna.mixins.json",
     "florafauna.fabric.mixins.json",
-    {
-      "config": "florafauna.fabric.client.mixins.json",
-      "environment": "client"
-    }
+    {"config": "florafauna.fabric.client.mixins.json", "environment": "client"}
   ],
   "accessWidener": "florafauna.accesswidener",
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "minecraft": "${minecraft_version}",
-    "java": ">=25",
+    "java": ">=${java_version}",
     "fabric-api": ">=${fabric_api_version}"
   }
 }

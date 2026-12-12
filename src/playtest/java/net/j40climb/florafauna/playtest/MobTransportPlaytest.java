@@ -24,7 +24,9 @@ import net.minecraft.world.entity.EntityType;
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
 import net.minecraft.world.entity.animal.cow.Cow;
+//? if >1.21.1 {
 import net.minecraft.world.entity.player.Input;
+//?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -44,7 +46,9 @@ final class MobTransportPlaytest {
     private static final BlockPos OUT = new BlockPos(2, 200, 0);
     private static final UUID COW_ID = UUID.fromString("1112b5a1-78ba-4997-8ec9-533486d6f289");
     private static final String NAME = "Clover the Courier";
+//? if >1.21.1 {
     private static final Input CROUCH = new Input(false, false, false, false, false, true, false);
+//?}
 
     static void steps(Playtest t, int phase) {
         if (phase == 1) {
@@ -149,9 +153,19 @@ final class MobTransportPlaytest {
 
     private static void shiftUseInput(Minecraft mc) {
         select(mc, 0);
+//? if >1.21.1 {
         mc.player.connection.send(new ServerboundPlayerInputPacket(CROUCH));
+//?} else {
+/*        mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(mc.player,
+                net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY));
+*///?}
         useOnTop(mc, IN);
+//? if >1.21.1 {
         mc.player.connection.send(new ServerboundPlayerInputPacket(Input.EMPTY));
+//?} else {
+/*        mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(mc.player,
+                net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.RELEASE_SHIFT_KEY));
+*///?}
     }
 
     private static void select(Minecraft mc, int slot) {

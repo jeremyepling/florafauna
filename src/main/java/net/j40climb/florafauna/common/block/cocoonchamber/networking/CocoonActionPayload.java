@@ -1,5 +1,6 @@
 package net.j40climb.florafauna.common.block.cocoonchamber.networking;
 
+import net.j40climb.florafauna.common.block.cocoonchamber.CocoonRespawnHandler;
 import io.netty.buffer.ByteBuf;
 import net.j40climb.florafauna.FloraFauna;
 import net.j40climb.florafauna.common.block.cocoonchamber.CocoonChamberBlock;
@@ -86,6 +87,7 @@ public record CocoonActionPayload(CocoonAction action, BlockPos chamberPos) impl
         ResourceKey<Level> currentDim = player.level().dimension();
 
         // Snapshot current bed spawn (before we change it)
+//? if >1.21.1 {
         ServerPlayer.RespawnConfig currentConfig = player.getRespawnConfig();
         BlockPos currentRespawnPos = null;
         ResourceKey<Level> currentRespawnDim = null;
@@ -93,6 +95,10 @@ public record CocoonActionPayload(CocoonAction action, BlockPos chamberPos) impl
             currentRespawnPos = currentConfig.respawnData().pos();
             currentRespawnDim = currentConfig.respawnData().dimension();
         }
+//?} else {
+/*        BlockPos currentRespawnPos = player.getRespawnPosition();
+        ResourceKey<Level> currentRespawnDim = player.getRespawnDimension();
+*///?}
 
         // Only snapshot if there's actually a bed spawn set (and it's not already a cocoon spawn)
         PlayerSymbioteData updatedData;
@@ -110,8 +116,7 @@ public record CocoonActionPayload(CocoonAction action, BlockPos chamberPos) impl
         net.j40climb.florafauna.platform.AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, updatedData);
 
         // Set vanilla respawn to cocoon position (forced=true for explicit spawn point)
-        LevelData.RespawnData respawnData = LevelData.RespawnData.of(currentDim, chamberPos, 0f, 0f);
-        player.setRespawnPosition(new ServerPlayer.RespawnConfig(respawnData, true), true);
+        CocoonRespawnHandler.setSpawn(player, currentDim, chamberPos);
 
         // Trigger progression hook
         CocoonProgressionHooks.onCocoonSpawnSet(player, chamberPos);
@@ -135,15 +140,10 @@ public record CocoonActionPayload(CocoonAction action, BlockPos chamberPos) impl
 
         // Restore previous bed spawn if available
         if (data.previousBedSpawnPos() != null && data.previousBedSpawnDim() != null) {
-            LevelData.RespawnData respawnData = LevelData.RespawnData.of(
-                    data.previousBedSpawnDim(),
-                    data.previousBedSpawnPos(),
-                    0f, 0f
-            );
-            player.setRespawnPosition(new ServerPlayer.RespawnConfig(respawnData, true), true);
+            CocoonRespawnHandler.setSpawn(player, data.previousBedSpawnDim(), data.previousBedSpawnPos());
         } else {
             // Clear respawn entirely (will use world spawn)
-            player.setRespawnPosition(null, true);
+            CocoonRespawnHandler.setSpawn(player, Level.OVERWORLD, null);
         }
 
         // Clear cocoon spawn data

@@ -52,8 +52,12 @@ public class GeckoEntity extends Animal {
         return Animal.createLivingAttributes()
                 .add(Attributes.MAX_HEALTH, 10D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
+//? if >1.21.1 {
                 .add(Attributes.FOLLOW_RANGE, 24D)
                 .add(Attributes.TEMPT_RANGE, 10D);
+//?} else {
+/*                .add(Attributes.FOLLOW_RANGE, 24D);
+*///?}
     }
 
     @Override
@@ -98,6 +102,7 @@ public class GeckoEntity extends Animal {
         this.entityData.set(VARIANT, variant.getId() & 255);
     }
 
+//? if >1.21.1 {
     @Override
     public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
@@ -110,6 +115,19 @@ public class GeckoEntity extends Animal {
         Integer variantId = input.getIntOr("Variant",0);
         this.entityData.set(VARIANT, variantId);
     }
+//?} else {
+/*    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Variant", getTypeVariant());
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(VARIANT, tag.getInt("Variant"));
+    }
+*///?}
 
     @Nullable
     @Override

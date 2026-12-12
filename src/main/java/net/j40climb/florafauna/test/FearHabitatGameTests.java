@@ -6,12 +6,10 @@ import net.j40climb.florafauna.common.mobsymbiote.fear.FearHelper;
 import net.j40climb.florafauna.common.mobsymbiote.fear.FearState;
 import net.j40climb.florafauna.dev.DevPlot;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
+import net.j40climb.florafauna.common.util.EntityPersistence;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -23,30 +21,21 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
-//? if neoforge {
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-//?} else {
-/*import net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent;
-*///?}
 
 import java.util.stream.Stream;
 
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerStructureTest;
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerTest;
 
 final class FearHabitatGameTests {
     private static final BlockPos BLAZE_PEN = new BlockPos(3, 1, 12);
     private static final BlockPos CAT_PEN = new BlockPos(3, 1, 6);
     private static final BlockPos CREEPER_PEN = new BlockPos(3, 1, 12);
 
-    static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerStructureTest(event, env, "fear_habitat_uninterrupted_rest", DevPlot.CREEPER_FEAR.structure(),
+    static void register(GameTestRegistrar tests) {
+        tests.structure("fear_habitat_uninterrupted_rest", DevPlot.CREEPER_FEAR.structure(),
                 15000, FearHabitatGameTests::uninterruptedRest);
-        registerStructureTest(event, env, "fear_habitat_overstress", DevPlot.CREEPER_FEAR.structure(),
+        tests.structure("fear_habitat_overstress", DevPlot.CREEPER_FEAR.structure(),
                 1000, FearHabitatGameTests::overstress);
-        registerTest(event, env, "fear_habitat_bond_persistence", FearHabitatGameTests::bondPersistence);
+        tests.test("fear_habitat_bond_persistence", FearHabitatGameTests::bondPersistence);
     }
 
     private static void setColdBlocks(GameTestHelper helper, Block block) {
@@ -145,13 +134,11 @@ final class FearHabitatGameTests {
         bond(helper, mob);
         helper.assertTrue(mob.isPersistenceRequired(), "New bond did not protect " + type + " from despawning");
 
-        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        mob.saveWithoutId(output);
-        var oldSave = output.buildResult();
+        var oldSave = EntityPersistence.save(mob);
         oldSave.putBoolean("PersistenceRequired", false);
         mob.discard();
         var reloaded = type.create(level, EntitySpawnReason.LOAD);
-        reloaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), oldSave));
+        EntityPersistence.load(reloaded, oldSave);
         helper.assertTrue(MobSymbioteHelper.hasMobSymbiote(reloaded), "Saved bond failed to reload on " + type);
         level.addLegacyChunkEntities(Stream.of(reloaded));
         helper.assertTrue(level.getEntity(reloaded.getUUID()) == reloaded && reloaded.isPersistenceRequired(),

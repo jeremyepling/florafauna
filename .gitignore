@@ -45,6 +45,7 @@ repo
 
 # Dev world template (binary, not committed — shared via scripts)
 dev/world-template/
+versions/*/dev/world-template/
 
 # Claude Code temp files
 tmpclaude-*
