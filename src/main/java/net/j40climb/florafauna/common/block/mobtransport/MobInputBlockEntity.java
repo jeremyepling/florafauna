@@ -6,6 +6,7 @@ import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.j40climb.florafauna.common.util.EntityPersistence;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -16,7 +17,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -40,7 +40,7 @@ import java.util.UUID;
  * 3. CAPTURE - Capture mobs within capture radius (trigger chomp animation)
  * 4. TRANSFER - Send ready tickets to paired MobOutput after delay
  */
-public class MobInputBlockEntity extends BlockEntity {
+public class MobInputBlockEntity extends MobStationBlockEntity {
     private static final String KEY_PAIRED_OUTPUT = "paired_output";
     private static final String KEY_BACKOFF = "backoff_ticks";
     private static final String KEY_TARGET_X = "targetX";
@@ -50,6 +50,8 @@ public class MobInputBlockEntity extends BlockEntity {
     // Paired MobOutput position
     @Nullable
     private BlockPos pairedOutputPos;
+    private UUID pairedOutputId;
+    private long pairingRevision;
 
     // Buffer for captured mobs
     private final CapturedMobBuffer buffer;
@@ -71,14 +73,16 @@ public class MobInputBlockEntity extends BlockEntity {
     private int currentBackoff = 0;
 
     public MobInputBlockEntity(BlockPos pos, BlockState state) {
-        super(FloraFaunaRegistry.MOB_INPUT_BE.get(), pos, state);
-        this.buffer = new CapturedMobBuffer(Config.maxQueueSizePerInput);
+        super(FloraFaunaRegistry.MOB_INPUT_BE.get(), pos, state, "captured_mobs");
+        this.buffer = new CapturedMobBuffer(this, Config.maxQueueSizePerInput);
     }
 
     public void tick(Level level, BlockPos pos, BlockState state) {
         if (level.isClientSide()) {
             return;
         }
+
+        saveUpgradeIfNeeded();
 
         // Handle backoff
         if (backoffTicks > 0) {
@@ -199,7 +203,8 @@ public class MobInputBlockEntity extends BlockEntity {
         }
         captureCooldown = 20; // Check every second
 
-        if (buffer.isFull() || !isPaired()) {
+        MobOutputBlockEntity output = getPairedOutput(level);
+        if (buffer.isFull() || output == null || !output.hasCapacity()) {
             return;
         }
 
@@ -223,7 +228,7 @@ public class MobInputBlockEntity extends BlockEntity {
             }
 
             // Capture this mob!
-            captureMob(level, mob, currentTick);
+            if (!captureMob((ServerLevel) level, mob, currentTick)) continue;
 
             // Trigger chomp animation
             chompAnimTicks = Config.captureAnimTicks;
@@ -237,7 +242,7 @@ public class MobInputBlockEntity extends BlockEntity {
         }
     }
 
-    private void captureMob(Level level, Mob mob, long currentTick) {
+    private boolean captureMob(ServerLevel level, Mob mob, long currentTick) {
         CompoundTag nbt = EntityPersistence.save(mob);
 
         // Calculate release delay
@@ -255,20 +260,14 @@ public class MobInputBlockEntity extends BlockEntity {
                 level.dimension()
         );
 
-        if (!buffer.add(ticket)) return;
-
-        // Trigger symbiote dialogue for nearby players
-        if (level instanceof ServerLevel serverLevel) {
-            MobTransportDialogueEvents.onMobCaptured(serverLevel, worldPosition);
-        }
-
-        // Stop luring before removing
-        MobSymbioteHelper.stopLuring(mob);
-
-        // Remove mob from world
+        if (!MobCaptureEligibility.isEligible(mob, currentTick) || !buffer.add(ticket)) return false;
         mob.discard();
+        MobTransportDialogueEvents.onMobCaptured(level, worldPosition);
+        return true;
+    }
 
-        setChanged();
+    boolean store(CapturedMobTicket ticket) {
+        return transfers().store(station(), pairedOutputId, ticket, buffer.getMaxSize());
     }
 
     // ==================== TRANSFER PHASE ====================
@@ -299,8 +298,7 @@ public class MobInputBlockEntity extends BlockEntity {
         }
 
         // Transfer ticket to output
-        if (output.acceptTicket(readyTicket.get())) {
-            buffer.remove(readyTicket.get());
+        if (transfers().handoff((ServerLevel) level, station(), output.station(), readyTicket.get())) {
             currentBackoff = 0; // Reset backoff on success
             setChanged();
         } else {
@@ -310,51 +308,60 @@ public class MobInputBlockEntity extends BlockEntity {
 
     // ==================== PAIRING ====================
 
-    public void pairWithOutput(BlockPos outputPos) {
-        // Unpair from old output first
-        if (pairedOutputPos != null && level != null) {
-            MobOutputBlockEntity oldOutput = getPairedOutput(level);
-            if (oldOutput != null) {
-                oldOutput.unpairInput(worldPosition);
-            }
-        }
+    public boolean pairWithOutput(BlockPos outputPos) {
+        if (isPaired() || !(level instanceof ServerLevel server) || !level.hasChunkAt(outputPos)
+                || !(level.getBlockEntity(outputPos) instanceof MobOutputBlockEntity output)
+                || !transfers().bindRoute(server, station(), output.station())) return false;
+        pairedOutputPos = outputPos.immutable();
+        pairedOutputId = output.station().id();
+        pairingChanged();
+        output.pairInput(worldPosition);
+        return true;
+    }
 
-        this.pairedOutputPos = outputPos;
+    long pairingRevision() {
+        return pairingRevision;
+    }
 
-        // Register with new output
-        if (level != null && outputPos != null) {
-            BlockEntity be = level.getBlockEntity(outputPos);
-            if (be instanceof MobOutputBlockEntity output) {
-                output.pairInput(worldPosition);
-            }
-        }
-
+    private void pairingChanged() {
+        pairingRevision++;
+        MobInputLinkingState.invalidate(station());
         setChanged();
     }
 
     public void unpairOutput() {
-        if (pairedOutputPos != null && level != null) {
-            MobOutputBlockEntity output = getPairedOutput(level);
-            if (output != null) {
-                output.unpairInput(worldPosition);
-            }
+        if (!isPaired()) return;
+        if (level != null && level.hasChunkAt(pairedOutputPos)
+                && level.getBlockEntity(pairedOutputPos) instanceof MobOutputBlockEntity output
+                && isPairedTo(output)) {
+            output.unpairInput(worldPosition);
         }
         pairedOutputPos = null;
-        setChanged();
+        pairedOutputId = null;
+        pairingChanged();
+    }
+
+    boolean isPairedTo(MobOutputBlockEntity output) {
+        return output.getBlockPos().equals(pairedOutputPos)
+                && (pairedOutputId == null || pairedOutputId.equals(output.station().id()));
     }
 
     @Nullable
     private MobOutputBlockEntity getPairedOutput(Level level) {
-        if (pairedOutputPos == null) {
-            return null;
-        }
-        BlockEntity be = level.getBlockEntity(pairedOutputPos);
-        if (be instanceof MobOutputBlockEntity output) {
+        if (!isPaired() || !level.hasChunkAt(pairedOutputPos)) return null;
+        if (level.getBlockEntity(pairedOutputPos) instanceof MobOutputBlockEntity output
+                && isPairedTo(output) && output.hasInput(worldPosition)) {
+            if (pairedOutputId == null) {
+                if (!transfers().bindRoute((ServerLevel) level, station(), output.station())) {
+                    unpairOutput();
+                    return null;
+                }
+                pairedOutputId = output.station().id();
+                pairingChanged();
+            }
             return output;
         }
-        // Output was removed
-        pairedOutputPos = null;
-        setChanged();
+        unpairOutput();
         return null;
     }
 
@@ -380,13 +387,7 @@ public class MobInputBlockEntity extends BlockEntity {
     }
 
     boolean releaseBeforeRemoval(ServerLevel level) {
-        for (CapturedMobTicket ticket : buffer.getTickets()) {
-            if (ticket.release(level, worldPosition)) {
-                buffer.remove(ticket);
-                setChanged();
-            }
-        }
-        if (!buffer.isEmpty()) return false;
+        if (!transfers().releaseForRemoval(level, station())) return false;
 
         int radius = Config.lureRadius + 10;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(radius))) {
@@ -430,14 +431,8 @@ public class MobInputBlockEntity extends BlockEntity {
             output.store(KEY_PAIRED_OUTPUT, BlockPos.CODEC, pairedOutputPos);
         }
         output.putInt(KEY_BACKOFF, currentBackoff);
-        buffer.serialize(output);
-
-        // Save target position for client sync
-        if (targetPosition != null) {
-            output.putDouble(KEY_TARGET_X, targetPosition.x);
-            output.putDouble(KEY_TARGET_Y, targetPosition.y);
-            output.putDouble(KEY_TARGET_Z, targetPosition.z);
-        }
+        if (pairedOutputId != null) output.store("output_id", UUIDUtil.CODEC, pairedOutputId);
+        output.putLong("pairing_revision", pairingRevision);
     }
 
     @Override
@@ -446,10 +441,10 @@ public class MobInputBlockEntity extends BlockEntity {
 
         pairedOutputPos = input.read(KEY_PAIRED_OUTPUT, BlockPos.CODEC).orElse(null);
         currentBackoff = input.getIntOr(KEY_BACKOFF, 0);
-        buffer.deserialize(input);
+        pairedOutputId = input.read("output_id", UUIDUtil.CODEC).orElse(null);
+        pairingRevision = input.getLongOr("pairing_revision", 0);
 
         // Load target position for client
-        // Use -1 as sentinel value since world coordinates are unlikely to be exactly -1
         double targetX = input.getDoubleOr(KEY_TARGET_X, Double.NaN);
         double targetY = input.getDoubleOr(KEY_TARGET_Y, Double.NaN);
         double targetZ = input.getDoubleOr(KEY_TARGET_Z, Double.NaN);
@@ -462,7 +457,13 @@ public class MobInputBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = new CompoundTag();
+        if (targetPosition != null) {
+            tag.putDouble(KEY_TARGET_X, targetPosition.x);
+            tag.putDouble(KEY_TARGET_Y, targetPosition.y);
+            tag.putDouble(KEY_TARGET_Z, targetPosition.z);
+        }
+        return tag;
     }
 
     @Nullable

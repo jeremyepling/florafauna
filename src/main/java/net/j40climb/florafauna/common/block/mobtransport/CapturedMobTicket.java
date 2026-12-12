@@ -12,6 +12,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.phys.Vec3;
+import net.j40climb.florafauna.common.mobsymbiote.irongarden.IronGardenHelper;
+import net.j40climb.florafauna.common.mobsymbiote.irongarden.IronGardenActivity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -105,22 +111,49 @@ public record CapturedMobTicket(
         if (type == null) return false;
 
         Entity entity = type.create(serverLevel, EntitySpawnReason.TRIGGERED);
-        if (entity == null) return false;
+        if (!(entity instanceof Mob mob)) return false;
+        EntityPersistence.load(mob, entityNbt.copy());
+        if (!mob.isAlive() || mob.isDeadOrDying() || mob.deathTime > 0) return false;
+        mob.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
+        mob.setDeltaMovement(Vec3.ZERO);
+        mob.resetFallDistance();
+        if (!safeExit(serverLevel, mob)) return false;
 
-        // Load entity data from NBT
-        EntityPersistence.load(entity, entityNbt);
+        if (mob instanceof IronGolem golem && IronGardenHelper.isEligible(golem)) {
+            var garden = IronGardenHelper.getData(golem);
+            IronGardenHelper.setData(golem, garden.withGardenCenter(golem.blockPosition())
+                    .clearStorage().withActivity(IronGardenActivity.IDLE));
+        }
+        MobSymbioteHelper.markRecentlyReleased(mob);
+        MobSymbioteHelper.stopLuring(mob);
+        return serverLevel.addFreshEntity(mob);
+    }
 
-        // Spawn slightly above the block
-        entity.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
-        if (!serverLevel.addFreshEntity(entity)) return false;
-
-        // Mark as recently released (capture immunity) and remove any lure goal
-        if (entity instanceof Mob mob) {
-            MobSymbioteHelper.markRecentlyReleased(mob);
-            MobSymbioteHelper.stopLuring(mob);
+    private static boolean safeExit(ServerLevel level, Mob mob) {
+        var box = mob.getBoundingBox().deflate(1.0E-6);
+        var min = BlockPos.containing(box.minX, box.minY, box.minZ);
+        var max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
+        if (!level.isInWorldBounds(min) || !level.isInWorldBounds(max)
+                || !level.getWorldBorder().isWithinBounds(min) || !level.getWorldBorder().isWithinBounds(max)
+                || !level.hasChunksAt(min, max) || !level.noCollision(mob, box)) return false;
+        //? if >1.21.1 {
+        boolean aquatic = mob.is(EntityTypeTags.AQUATIC);
+        //?} else {
+        /*boolean aquatic = mob.getType().is(EntityTypeTags.AQUATIC);
+        *///?}
+        for (BlockPos at : BlockPos.betweenClosed(min, max)) {
+            var state = level.getBlockState(at);
+            var fluid = state.getFluidState();
+            if (mob.getType().isBlockDangerous(state)) return false;
+            if (aquatic ? !fluid.is(FluidTags.WATER) : !fluid.isEmpty()) return false;
         }
 
-        return true;
+        // A destroyed station may leave one block of air above the actual floor.
+        if (aquatic) return true;
+        BlockPos floor = mob.blockPosition().below();
+        if (level.getBlockState(floor).isAir()) floor = floor.below();
+        var support = level.getBlockState(floor);
+        return !mob.getType().isBlockDangerous(support) && !support.getCollisionShape(level, floor).isEmpty();
     }
 
     /**

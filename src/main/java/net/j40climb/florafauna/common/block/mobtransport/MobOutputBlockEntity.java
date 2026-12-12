@@ -29,21 +29,19 @@ import java.util.*;
  * - Tracks all paired MobInputs
  * - Can grow new MobInputs when bonemealed
  */
-public class MobOutputBlockEntity extends BlockEntity {
+public class MobOutputBlockEntity extends MobStationBlockEntity {
     private static final String KEY_PAIRED_INPUTS = "paired_inputs";
-    private static final String KEY_PENDING = "pending_release";
 
     // Paired MobInput positions
     private final Set<BlockPos> pairedInputs = new HashSet<>();
 
-    // Tickets waiting for release
-    private final List<CapturedMobTicket> pendingRelease = new ArrayList<>();
+    private boolean blocked;
 
     // Release cooldown
     private int releaseCooldown = 0;
 
     public MobOutputBlockEntity(BlockPos pos, BlockState state) {
-        super(FloraFaunaRegistry.MOB_OUTPUT_BE.get(), pos, state);
+        super(FloraFaunaRegistry.MOB_OUTPUT_BE.get(), pos, state, "pending_release");
     }
 
     public void tick(Level level, BlockPos pos, BlockState state) {
@@ -51,6 +49,7 @@ public class MobOutputBlockEntity extends BlockEntity {
             return;
         }
 
+        saveUpgradeIfNeeded();
         tickRelease(level, pos);
     }
 
@@ -61,47 +60,31 @@ public class MobOutputBlockEntity extends BlockEntity {
         }
         releaseCooldown = Config.releaseCheckIntervalTicks;
 
-        if (pendingRelease.isEmpty()) {
-            return;
-        }
-
-        long currentTick = level.getGameTime();
-
-        // Find ready tickets
-        Iterator<CapturedMobTicket> iter = pendingRelease.iterator();
-        while (iter.hasNext()) {
-            CapturedMobTicket ticket = iter.next();
-            if (ticket.isReady(currentTick)) {
-                // Spawn the mob
-                if (level instanceof ServerLevel serverLevel && spawnMob(serverLevel, pos, ticket)) {
-                    iter.remove();
-                    setChanged();
-                    break; // One successful release per interval
-                }
-            }
+        if (count() == 0) return;
+        var server = (ServerLevel) level;
+        if (transfers().releaseNext(server, station(), false)) {
+            blocked = false;
+            server.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                    SoundEvents.SLIME_SQUISH, SoundSource.BLOCKS, 1.0f, 0.8f + server.getRandom().nextFloat() * 0.4f);
+        } else {
+            blocked = true;
         }
     }
 
-    private boolean spawnMob(ServerLevel serverLevel, BlockPos pos, CapturedMobTicket ticket) {
-
-        if (!ticket.release(serverLevel, pos)) return false;
-
-        // Play emergence sound
-        serverLevel.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                SoundEvents.SLIME_SQUISH, SoundSource.BLOCKS, 1.0f, 0.8f + serverLevel.getRandom().nextFloat() * 0.4f);
-        return true;
-    }
-
-    /**
-     * Accepts a ticket from a MobInput.
-     *
-     * @param ticket The captured mob ticket
-     * @return true if accepted (always accepts currently)
-     */
     public boolean acceptTicket(CapturedMobTicket ticket) {
-        pendingRelease.add(ticket);
-        setChanged();
-        return true;
+        return transfers().store(station(), station().id(), ticket, MobTransferData.OUTPUT_CAPACITY);
+    }
+
+    boolean hasCapacity() {
+        return count() < MobTransferData.OUTPUT_CAPACITY;
+    }
+
+    boolean blocked() {
+        return blocked && count() > 0;
+    }
+
+    boolean hasInput(BlockPos pos) {
+        return pairedInputs.contains(pos);
     }
 
     /**
@@ -137,7 +120,7 @@ public class MobOutputBlockEntity extends BlockEntity {
      * Gets the number of mobs pending release.
      */
     public int getPendingReleaseCount() {
-        return pendingRelease.size();
+        return count();
     }
 
     /**
@@ -151,19 +134,13 @@ public class MobOutputBlockEntity extends BlockEntity {
      * Release each mob immediately and keep failed tickets and their links for a retry.
      */
     boolean releaseBeforeRemoval(ServerLevel level) {
-        var tickets = pendingRelease.iterator();
-        while (tickets.hasNext()) {
-            if (spawnMob(level, worldPosition, tickets.next())) {
-                tickets.remove();
-                setChanged();
-            }
-        }
-        if (!pendingRelease.isEmpty()) return false;
+        if (!transfers().releaseForRemoval(level, station())) return false;
 
         // Unpair all inputs
         for (BlockPos inputPos : new HashSet<>(pairedInputs)) {
+            if (!level.hasChunkAt(inputPos)) continue;
             BlockEntity be = level.getBlockEntity(inputPos);
-            if (be instanceof MobInputBlockEntity input) {
+            if (be instanceof MobInputBlockEntity input && input.isPairedTo(this)) {
                 input.unpairOutput();
             }
         }
@@ -178,7 +155,6 @@ public class MobOutputBlockEntity extends BlockEntity {
         super.saveAdditional(output);
 
         output.store(KEY_PAIRED_INPUTS, BlockPos.CODEC.listOf(), pairedInputs.stream().toList());
-        output.store(KEY_PENDING, CapturedMobTicket.CODEC.listOf(), pendingRelease);
     }
 
     @Override
@@ -187,14 +163,11 @@ public class MobOutputBlockEntity extends BlockEntity {
 
         pairedInputs.clear();
         input.read(KEY_PAIRED_INPUTS, BlockPos.CODEC.listOf()).ifPresent(pairedInputs::addAll);
-
-        pendingRelease.clear();
-        input.read(KEY_PENDING, CapturedMobTicket.CODEC.listOf()).ifPresent(pendingRelease::addAll);
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        return new CompoundTag();
     }
 
     @Nullable
