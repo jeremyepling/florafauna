@@ -13,6 +13,8 @@ Look for one of five Resonant Blooms within 100 blocks of world spawn in a new O
 
 **Minecraft Java 1.21.1, 26.1.2, 26.3 and 26.4** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
 
+For Minecraft 26.4, the build uses Fabric Loader `0.20.1` with Fabric API `0.169.3+26.4.1`, or NeoForge `26.4.0.21-beta`.
+
 ## Development Setup
 
 Read the [FloraFauna agent guide](AGENTS.md) in the active checkout. It covers registry ownership, cross-loader source layout, and the development and test workflow. For shared skill installation, see the [Minecraft workspace setup](https://github.com/jeremyepling/minecraft-workspace/blob/main/README.md).
