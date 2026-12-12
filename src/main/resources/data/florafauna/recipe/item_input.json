@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "S S",
+    "CRC",
+    "PPP"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "P": "#minecraft:planks",
+    "R": "florafauna:threadroot",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "florafauna:item_input",
+    "count": 1
+  }
+}

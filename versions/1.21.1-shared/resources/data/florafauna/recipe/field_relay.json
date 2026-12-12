@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " C ",
+    "CRC",
+    " D "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "D": {
+      "item": "minecraft:redstone"
+    },
+    "R": {
+      "item": "florafauna:threadroot"
+    }
+  },
+  "result": {
+    "id": "florafauna:field_relay",
+    "count": 1
+  }
+}

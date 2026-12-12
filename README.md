@@ -15,6 +15,24 @@ Look for one of five Resonant Blooms within 100 blocks of world spawn in a new O
 
 For Minecraft 26.4, the build uses Fabric Loader `0.20.1` with Fabric API `0.169.3+26.4.1`, or NeoForge `26.4.0.21-beta`.
 
+## Craft living automation
+
+After you bind at the Cocoon Chamber, look for another Resonant Bloom. Craft one spare Symbiotic Pollen with a dandelion to make two **Threadroot**. Plant one on dirt or grass and use bone meal to harvest extra Threadroot for crafting. The planted root stays in place.
+
+Picking up Threadroot unlocks these recipes in the recipe book. Each craft uses one Threadroot in the center of the crafting grid.
+
+| Recipe | Other ingredients |
+|---|---|
+| Storage Anchor | 5 planks, 2 iron ingots, 1 copper ingot |
+| Item Input | 3 planks, 2 string, 2 copper ingots |
+| Field Relay | 3 copper ingots, 1 redstone dust |
+| Feral Mining Anchor | 4 stone, 2 iron ingots |
+| Hardened Mining Anchor | 5 obsidian, 2 copper ingots, 1 diamond |
+| Mob Input | 3 planks, 2 leather, 2 string |
+| Mob Output | 3 planks, 2 wooden fences, 2 copper ingots |
+| Mob Barrier ×4 | 6 iron bars, 2 string |
+| Containment Chamber | 4 iron ingots, 3 glass, 1 copper ingot |
+
 ## Development Setup
 
 Read the [FloraFauna agent guide](AGENTS.md) in the active checkout. It covers registry ownership, cross-loader source layout, and the development and test workflow. For shared skill installation, see the [Minecraft workspace setup](https://github.com/jeremyepling/minecraft-workspace/blob/main/README.md).
