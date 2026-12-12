@@ -3,13 +3,16 @@ import java.time.Duration
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.fabricmc.fabric-loom' version '1.16.3'
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
 }
+
+def remappedGame = minecraft_version == '1.21.1'
+apply plugin: remappedGame ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
 
 version = mod_version
 group = mod_group_id
 base.archivesName = "${mod_id}-${project.name}"
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(minecraft_version == '1.21.1' ? 21 : 25)
 stonecutter.constants.put('fabric', true)
 stonecutter.constants.put('neoforge', false)
 apply from: rootProject.file('gradle/version-compat.gradle')
@@ -23,8 +26,10 @@ repositories {
 def loaderSources = sourceSets.create('fabric')
 sourceSets.main.java.source(loaderSources.java)
 sourceSets.main.resources.source(loaderSources.resources)
-sourceSets.main.java.srcDir 'target/java'
-sourceSets.main.resources.srcDir 'target/resources'
+sourceSets.main.java.source(sourceSets.create('transfer').java)
+def sharedTargetDir = rootProject.file("versions/${findProperty('shared_target') ?: project.name}/target")
+sourceSets.main.java.srcDir new File(sharedTargetDir, 'java')
+sourceSets.main.resources.srcDir new File(sharedTargetDir, 'resources')
 sourceSets.main.java.exclude 'net/j40climb/florafauna/common/datagen/**'
 sourceSets.main.resources.exclude 'data/florafauna/neoforge/**', 'data/neoforge/**', 'META-INF/accesstransformer.cfg', 'META-INF/neoforge.mods.toml'
 
@@ -32,13 +37,30 @@ sourceSets.main.resources.exclude 'data/florafauna/neoforge/**', 'data/neoforge/
 def dataProject = project(":${minecraft_version}-neoforge")
 def generatedResources = dataProject.layout.buildDirectory.dir('generated/resources/datagen')
 sourceSets.main.resources.srcDir generatedResources
+// Exclude obsolete generated assets after switching to authored models.
+def generatedResourcePath = generatedResources.get().asFile.absolutePath + File.separator
+def authoredModelResources = [
+        'assets/florafauna/blockstates/cocoon_chamber.json',
+        'assets/florafauna/blockstates/husk.json',
+        'assets/florafauna/models/block/cocoon_chamber.json',
+        'assets/florafauna/models/block/husk.json',
+        'assets/florafauna/items/cocoon_chamber.json',
+        'assets/florafauna/items/husk.json'
+] as Set
+tasks.named('processResources') {
+    eachFile { resource ->
+        if (resource.path in authoredModelResources && resource.file.absolutePath.startsWith(generatedResourcePath)) {
+            resource.exclude()
+        }
+    }
+}
 tasks.named('processResources') { dependsOn "${dataProject.path}:runData" }
 
 def fabricPlaytestSources = sourceSets.create('fabricPlaytest')
 sourceSets.create('playtest') {
     java.source(fabricPlaytestSources.java)
     resources.source(fabricPlaytestSources.resources)
-    java.srcDir 'target/playtest'
+    java.srcDir new File(sharedTargetDir, 'playtest')
     compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
@@ -53,7 +75,7 @@ sourceSets.test {
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
 
-def fabricLoaderVersion = '0.19.5'
+def fabricLoaderVersion = findProperty('fabric_loader_version') ?: '0.19.5'
 def companionNames = ['hammer', 'frenchies'].findAll { companion ->
     gradle.ext.devCompanionTargets.contains(project.name) &&
             gradle.includedBuilds.any { it.name == "dev-${companion}" || it.name == "dev-${companion}-${minecraft_version}" }
@@ -70,25 +92,33 @@ if (huskTestId != null && (!(huskTestId ==~ /[0-9a-f]{32}/) || !(huskTestPort ==
     throw new GradleException('Use scripts/test_husk_multiplayer.ps1 to prepare the multiplayer run.')
 }
 configurations {
+    companionDistribution { canBeConsumed = false }
     localRuntime
     runtimeClasspath.extendsFrom localRuntime
 }
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    if (remappedGame) mappings loom.officialMojangMappings()
+    add(remappedGame ? 'modImplementation' : 'implementation', "net.fabricmc:fabric-loader:${fabricLoaderVersion}")
+    add(remappedGame ? 'modImplementation' : 'implementation', "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
     implementation include('com.electronwill.night-config:core:3.8.3')
     implementation include('com.electronwill.night-config:toml:3.8.3')
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     companionNames.each { companion ->
-        localRuntime("net.j40climb.dev:${companion}-${project.name}:local") { transitive = false }
+        def module = "net.j40climb.dev:${companion}-${project.name}:local"
+        companionDistribution(module) { transitive = false }
+        // Loom's dev runtime uses Mojang names. The distribution uses intermediary names.
+        localRuntime(module) {
+            transitive = false
+            if (remappedGame) targetConfiguration = 'namedElements'
+        }
     }
 }
 
 loom {
-    accessWidenerPath = file('target/resources/florafauna.accesswidener')
+    accessWidenerPath = new File(sharedTargetDir, 'resources/florafauna.accesswidener')
     mods {
         florafauna { sourceSet sourceSets.main }
         florafauna_gametest { sourceSet fabricGameTests }
@@ -104,6 +134,7 @@ loom {
             source fabricGameTests
             runDir 'run/gameTestServer'
             vmArg '-Dfabric-api.gametest=true'
+            if (remappedGame) vmArg "-Dflorafauna.gametest.filter=${providers.gradleProperty('gameTestFilter').getOrElse('florafauna:*')}"
             vmArg "-Dfabric-api.gametest.filter=${providers.gradleProperty('gameTestFilter').getOrElse('florafauna:*')}"
             vmArg "-Dfabric-api.gametest.report-file=${file('build/test-results/gametest.xml')}"
         }
@@ -200,8 +231,8 @@ tasks.register('runData') {
 tasks.register('assembleDevMods', Sync) {
     group = 'build'
     description = 'Collect matching Fabric core and companion jars.'
-    from tasks.named('jar')
-    from configurations.localRuntime
+    from tasks.named(remappedGame ? 'remapJar' : 'jar')
+    from configurations.companionDistribution
     into layout.buildDirectory.dir("dev-mods/${minecraft_version}")
 }
 tasks.named('test') { useJUnitPlatform() }
@@ -210,15 +241,32 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 processResources {
     def metadata = [version: project.version, mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
                     mod_description: mod_description, mod_authors: mod_authors, mod_license: mod_license,
-                    minecraft_version: minecraft_version, fabric_loader_version: fabricLoaderVersion,
+                    java_version: java.toolchain.languageVersion.get().asInt(), minecraft_version: minecraft_version, fabric_loader_version: fabricLoaderVersion,
                     fabric_api_version: fabric_api_version]
     inputs.properties metadata
     filesMatching('fabric.mod.json') { expand metadata }
     filesMatching('data/florafauna/tags/entity_type/*.json') {
         filter { line -> line.replace('#neoforge:bosses', '#c:bosses') }
     }
+    if (remappedGame) {
+        filesMatching('florafauna.fabric*.mixins.json') { filter { it.replace('JAVA_25', 'JAVA_21') } }
+        filesMatching('florafauna.fabric.client.mixins.json') {
+            filter { it.replace('mixin.client', 'mixin.legacy').replace('SpiderRendererMixin', 'SpiderPoseMixin') }
+        }
+
+    }
     exclude '.cache/**'
 }
 publishing {
     publications { mavenJava(MavenPublication) { from components.java } }
+}
+
+tasks.named('processFabricGameTestResources') {
+    def entrypoints = remappedGame ? '"entrypoints": {"fabric-gametest": ["net.j40climb.florafauna.test.LegacyGameTests"]},' : ''
+    if (remappedGame) {
+        filesMatching('florafauna.gametest.mixins.json') { filter { it.replace('JAVA_25', 'JAVA_21') } }
+    }
+    inputs.property 'gametest_mixin_java', remappedGame ? 21 : 25
+    inputs.property 'gametest_entrypoints', entrypoints
+    filesMatching('fabric.mod.json') { expand gametest_entrypoints: entrypoints }
 }

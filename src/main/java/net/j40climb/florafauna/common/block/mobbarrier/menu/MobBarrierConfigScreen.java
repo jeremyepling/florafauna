@@ -1,6 +1,8 @@
 package net.j40climb.florafauna.common.block.mobbarrier.menu;
 
+//? if >1.21.1 {
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
+//?}
 import net.j40climb.florafauna.client.gui.BaseScreen;
 import net.j40climb.florafauna.common.block.mobbarrier.data.MobBarrierConfig;
 import net.j40climb.florafauna.common.block.mobbarrier.networking.UpdateMobBarrierConfigPayload;
@@ -9,8 +11,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+//? if >1.21.1 {
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
+//? if >1.21.1 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -278,6 +284,7 @@ public class MobBarrierConfigScreen extends BaseScreen {
     // Mouse Input
     // ===================
 
+//? if >1.21.1 {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean handled) {
         if (!suggestions.isEmpty() && handleSuggestionClick(event.x(), event.y())) {
@@ -307,6 +314,37 @@ public class MobBarrierConfigScreen extends BaseScreen {
         }
         return super.mouseReleased(event);
     }
+//?} else {
+/*    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!suggestions.isEmpty() && handleSuggestionClick(mouseX, mouseY)) {
+            return true;
+        }
+        if (handleScrollbarClick(mouseX, mouseY)) {
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (isDraggingScrollbar) {
+            updateScrollFromMouse(mouseY, true);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (isDraggingScrollbar) {
+            isDraggingScrollbar = false;
+            rebuildWidgets(); // Rebuild to sync remove buttons with new scroll position
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+*///?}
 
     private boolean handleScrollbarClick(double mouseX, double mouseY) {
         List<String> entries = getEntries();
@@ -497,13 +535,19 @@ public class MobBarrierConfigScreen extends BaseScreen {
         // Draw scroller sprite (same as creative menu)
         boolean canScroll = maxScroll > 0;
         Identifier sprite = canScroll ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE;
+//? if >1.21.1 {
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, trackX + 4, scrollerY + 1, SCROLLER_WIDTH, SCROLLER_HEIGHT);
+//?} else {
+/*        graphics.blitSprite(sprite, trackX + 4, scrollerY + 1, SCROLLER_WIDTH, SCROLLER_HEIGHT);
+*///?}
 
+//? if >1.21.1 {
         // Change cursor when hovering over scrollbar (like creative menu)
         if (canScroll && mouseX >= trackX && mouseX <= trackX + SCROLLER_WIDTH &&
             mouseY >= trackY && mouseY <= trackY + trackHeight) {
             graphics.requestCursor(isDraggingScrollbar ? CursorTypes.RESIZE_NS : CursorTypes.POINTING_HAND);
         }
+//?}
     }
 
     private void renderSuggestions(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {

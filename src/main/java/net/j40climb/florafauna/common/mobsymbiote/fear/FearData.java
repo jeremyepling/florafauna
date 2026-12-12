@@ -49,17 +49,29 @@ public record FearData(
             Codec.LONG.optionalFieldOf("restStartedTick", NOT_RESTING).forGetter(FearData::restStartedTick)
     ).apply(builder, FearData::new));
 
-    public static final StreamCodec<ByteBuf, FearData> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8.map(FearState::valueOf, FearState::name), FearData::fearState,
-            ByteBufCodecs.VAR_LONG, FearData::stateEnteredTick,
-            ByteBufCodecs.VAR_INT, FearData::leakCountSinceCooldown,
-            ByteBufCodecs.VAR_INT, FearData::fearSourceX,
-            ByteBufCodecs.VAR_INT, FearData::fearSourceY,
-            ByteBufCodecs.VAR_INT, FearData::fearSourceZ,
-            ByteBufCodecs.BOOL, FearData::hasFearSourcePos,
-            ByteBufCodecs.VAR_LONG, FearData::restStartedTick,
-            FearData::new
-    );
+    public static final StreamCodec<ByteBuf, FearData> STREAM_CODEC = new StreamCodec<>() {
+        @Override public FearData decode(ByteBuf buffer) {
+            return new FearData(ByteBufCodecs.STRING_UTF8.map(FearState::valueOf, FearState::name).decode(buffer),
+                    ByteBufCodecs.VAR_LONG.decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer),
+                    ByteBufCodecs.BOOL.decode(buffer),
+                    ByteBufCodecs.VAR_LONG.decode(buffer));
+        }
+
+        @Override public void encode(ByteBuf buffer, FearData value) {
+            ByteBufCodecs.STRING_UTF8.map(FearState::valueOf, FearState::name).encode(buffer, value.fearState());
+            ByteBufCodecs.VAR_LONG.encode(buffer, value.stateEnteredTick());
+            ByteBufCodecs.VAR_INT.encode(buffer, value.leakCountSinceCooldown());
+            ByteBufCodecs.VAR_INT.encode(buffer, value.fearSourceX());
+            ByteBufCodecs.VAR_INT.encode(buffer, value.fearSourceY());
+            ByteBufCodecs.VAR_INT.encode(buffer, value.fearSourceZ());
+            ByteBufCodecs.BOOL.encode(buffer, value.hasFearSourcePos());
+            ByteBufCodecs.VAR_LONG.encode(buffer, value.restStartedTick());
+        }
+    };
 
     public static final FearData DEFAULT = new FearData(
             FearState.CALM, 0L, 0, 0, 0, 0, false, NOT_RESTING

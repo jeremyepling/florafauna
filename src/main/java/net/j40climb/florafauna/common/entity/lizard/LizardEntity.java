@@ -28,7 +28,9 @@ public class LizardEntity extends AbstractChestedHorse {
                 .add(Attributes.MOVEMENT_SPEED, 0.2)
                 .add(Attributes.ATTACK_DAMAGE, 2f)
                 .add(Attributes.FOLLOW_RANGE, 24D)
+                //? if >1.21.1 {
                 .add(Attributes.TEMPT_RANGE, 10D)
+                //?}
                 .add(Attributes.JUMP_STRENGTH, 0.7f);
     }
 
@@ -134,9 +136,11 @@ public class LizardEntity extends AbstractChestedHorse {
     @Override
     public boolean canUseSlot(EquipmentSlot slot) {
         // Only allow saddle when alive, adult, and tamed
+        //? if >1.21.1 {
         if (slot == EquipmentSlot.SADDLE) {
             return this.isAlive() && !this.isBaby() && this.isTamed();
         }
+        //?}
         // Body armor slot (optional - can remove this if lizards don't wear armor)
         if (slot == EquipmentSlot.BODY) {
             return this.isAlive() && !this.isBaby() && this.isTamed();

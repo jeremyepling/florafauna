@@ -25,7 +25,14 @@ import java.util.Map;
  * Reload listener for loading symbiote dialogue from datapacks.
  * Loads JSON files from data/florafauna/symbiote_dialogue/
  */
-public class SymbioteDialogueLoader extends SimplePreparableReloadListener<List<SymbioteDialogueEntry>> {
+public class SymbioteDialogueLoader extends SimplePreparableReloadListener<List<SymbioteDialogueEntry>>
+    //? if fabric && <=1.21.1 {
+    /*implements net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener
+    *///?}
+{
+    //? if fabric && <=1.21.1 {
+    /*@Override public Identifier getFabricId() { return LISTENER_ID; }
+    *///?}
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String DIRECTORY = "symbiote_dialogue";
 

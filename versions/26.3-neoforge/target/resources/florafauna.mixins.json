@@ -5,12 +5,16 @@
   "minVersion": "0.8",
   "mixins": [
     "MinecraftServerSpawnMixin",
+    "symbiote.AttributeInstanceMixin",
+    "symbiote.LivingEntityJumpMixin",
+    "symbiote.PlayerListAdaptationMixin",
+    "symbiote.ServerPlayerAdaptationMixin",
     "noclip.PlayerNoClipMixin",
     "noclip.ServerGamePacketListenerImplMixin"
   ],
   "client": [
     "HudMixin",
-    "LocatorBarMixin"
+    "ModernLocatorBarMixin"
   ],
   "injectors": {
     "defaultRequire": 1

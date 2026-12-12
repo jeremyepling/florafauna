@@ -1,9 +1,12 @@
 package net.j40climb.florafauna.test;
 
 import net.j40climb.florafauna.Config;
+import net.j40climb.florafauna.platform.AttachmentAccess;
+import net.j40climb.florafauna.common.block.husk.HuskBlock;
 import net.j40climb.florafauna.common.block.husk.HuskBlockEntity;
 import net.j40climb.florafauna.common.block.husk.HuskPlacementHelper;
 import net.j40climb.florafauna.common.block.husk.HuskDeathHandler;
+import net.j40climb.florafauna.common.block.husk.HuskType;
 import net.j40climb.florafauna.common.block.iteminput.rootiteminput.ItemInputBlockEntity;
 import net.j40climb.florafauna.common.block.iteminput.storageanchor.StorageAnchorBlockEntity;
 import net.j40climb.florafauna.common.block.mininganchor.Tier1MiningAnchorBlockEntity;
@@ -16,11 +19,12 @@ import net.j40climb.florafauna.common.symbiote.observation.ChaosSuppressor;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,11 +44,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 //?}
 //? if neoforge {
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-//?} else {
-/*import net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent;
-*///?}
-//? if neoforge {
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 //?}
 //? if neoforge {
@@ -62,29 +61,28 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 *///?}
 
 import static net.j40climb.florafauna.test.FloraFaunaGameTests.createTestPlayer;
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerTest;
-import static net.j40climb.florafauna.test.FloraFaunaGameTests.registerStructureTest;
 import static net.j40climb.florafauna.test.FloraFaunaGameTests.SMALL_TEST_ROOM;
 
 final class StorageRecoveryGameTests {
     private static final BlockPos CENTER = new BlockPos(1, 1, 1);
 
-    static void register(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> environment) {
-        registerTest(event, environment, "pod_transactions", StorageRecoveryGameTests::podTransactions);
-        registerTest(event, environment, "intake_claim_overflow", StorageRecoveryGameTests::intakeClaimOverflow);
-        registerTest(event, environment, "intake_budgets", StorageRecoveryGameTests::intakeBudgets);
-        registerTest(event, environment, "sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
-        registerStructureTest(event, environment, "anchor_distinguishes_mining_from_berry_harvest", SMALL_TEST_ROOM, 100,
+    static void register(GameTestRegistrar tests) {
+        tests.test("pod_transactions", StorageRecoveryGameTests::podTransactions);
+        tests.test("intake_claim_overflow", StorageRecoveryGameTests::intakeClaimOverflow);
+        tests.test("intake_budgets", StorageRecoveryGameTests::intakeBudgets);
+        tests.test("sealed_anchor_preserves_drop", StorageRecoveryGameTests::sealedAnchor);
+        tests.structure("anchor_distinguishes_mining_from_berry_harvest", SMALL_TEST_ROOM, 100,
                 StorageRecoveryGameTests::blockDropOrigin);
-        registerTest(event, environment, "husk_partial_recovery", StorageRecoveryGameTests::partialRecovery);
-        registerTest(event, environment, "husk_rejects_visitor_mining", StorageRecoveryGameTests::huskOwnership);
-        registerTest(event, environment, "void_husk_returns_to_cocoon_dimension", StorageRecoveryGameTests::voidHusk);
-        registerTest(event, environment, "failed_husk_placement_keeps_inventory", StorageRecoveryGameTests::failedPlacement);
-        registerTest(event, environment, "husk_death_veto_preserves_inventory", StorageRecoveryGameTests::deathVeto);
-        registerTest(event, environment, "dash_requires_active_grant", StorageRecoveryGameTests::dashGrant);
-        registerTest(event, environment, "one_observation_per_damage_event", StorageRecoveryGameTests::damageObservations);
-        registerTest(event, environment, "player_fall_damage_uses_symbiote_ability", StorageRecoveryGameTests::fallDamage);
-        registerTest(event, environment, "containment_shift_click_preserves_counted_stacks", StorageRecoveryGameTests::containmentShiftClick);
+        tests.test("husk_partial_recovery", StorageRecoveryGameTests::partialRecovery);
+        tests.test("husk_rejects_visitor_mining", StorageRecoveryGameTests::huskOwnership);
+        tests.test("void_husk_returns_to_cocoon_dimension", StorageRecoveryGameTests::voidHusk);
+        tests.test("failed_husk_placement_keeps_inventory", StorageRecoveryGameTests::failedPlacement);
+        tests.test("husk_death_veto_preserves_inventory", StorageRecoveryGameTests::deathVeto);
+        tests.test("dash_requires_active_grant", StorageRecoveryGameTests::dashGrant);
+        tests.test("dash_safe_landing", StorageRecoveryGameTests::dashSafeLanding);
+        tests.test("one_observation_per_damage_event", StorageRecoveryGameTests::damageObservations);
+        tests.test("player_fall_damage_uses_symbiote_ability", StorageRecoveryGameTests::fallDamage);
+        tests.test("containment_shift_click_preserves_counted_stacks", StorageRecoveryGameTests::containmentShiftClick);
     }
 
     private static void podTransactions(GameTestHelper h) {
@@ -266,20 +264,50 @@ final class StorageRecoveryGameTests {
     private static void partialRecovery(GameTestHelper h) {
         h.setBlock(CENTER, FloraFaunaRegistry.HUSK.get());
         var husk = h.getBlockEntity(CENTER, HuskBlockEntity.class);
-        var player = createTestPlayer(h);
-        var inventory = player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            inventory.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+        var player = connectSurvivalPlayer(h);
+        try {
+            var inventory = player.getInventory();
+            husk.setOwner(player.getUUID());
+            BlockPos pos = husk.getBlockPos();
+            var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos.above()), Direction.UP, pos, false);
+            var shards = new ItemStack(Items.AMETHYST_SHARD, 17);
+            shards.set(DataComponents.CUSTOM_NAME, Component.literal("Recovered shards"));
+            for (int slot = 0; slot < 36; slot++) {
+                inventory.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+            }
+            inventory.setItem(0, shards.copyWithCount(63));
+            husk.handler.set(7, ItemResource.of(shards), shards.getCount());
+            var fullHusk = h.getBlockState(CENTER);
+            require(h, fullHusk.getLightEmission() == 10
+                            && fullHusk.setValue(HuskBlock.HUSK_TYPE, HuskType.CONTAINER).getLightEmission() == 10,
+                    "Both recoverable husk types should emit light level 10");
+            require(h, fullHusk.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit).consumesAction(),
+                    "Owner could not use the stocked husk");
+            require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
+                            && ItemStack.matches(husk.handler.getResource(7).toStack(husk.handler.getAmountAsInt(7)), shards.copyWithCount(16))
+                            && h.getBlockState(CENTER).getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION
+                            && h.getBlockState(CENTER).getLightEmission() == 10,
+                    "Partial pickup failed to preserve the named remainder or stocked husk state");
+            fullHusk.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+            require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
+                            && husk.handler.getAmountAsInt(7) == 16
+                            && h.getBlockState(CENTER).getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION,
+                    "Retrying with a full inventory changed the remaining items or broke the husk");
+            inventory.setItem(1, ItemStack.EMPTY);
+            require(h, h.getBlockState(CENTER).useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit).consumesAction(),
+                    "Owner could not recover the rest of the shards");
+            var shell = h.getBlockState(CENTER);
+            require(h, shell.is(FloraFaunaRegistry.HUSK.get()) && shell.getValue(HuskBlock.HUSK_TYPE) == HuskType.BROKEN
+                            && shell.getLightEmission() == 0,
+                    "Final pickup did not leave an unlit broken husk shell");
+            shell.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+            require(h, ItemStack.matches(inventory.getItem(0), shards.copyWithCount(64))
+                            && ItemStack.matches(inventory.getItem(1), shards.copyWithCount(16))
+                            && inventory.countItem(Items.AMETHYST_SHARD) == 80 && husk.isEmpty(),
+                    "Final pickup lost, duplicated or changed the named shards");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(player);
         }
-        inventory.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 63));
-        husk.handler.set(7, ItemResource.of(Items.AMETHYST_SHARD), 17);
-        husk.transferItemsToPlayer(player);
-        require(h, inventory.countItem(Items.AMETHYST_SHARD) == 64 && husk.handler.getAmountAsInt(7) == 16,
-                "Partial pickup failed to preserve remainder");
-        inventory.setItem(1, ItemStack.EMPTY);
-        husk.transferItemsToPlayer(player);
-        husk.transferItemsToPlayer(player);
-        require(h, inventory.countItem(Items.AMETHYST_SHARD) == 80 && husk.isEmpty(), "Second pickup lost or duplicated items");
         h.succeed();
     }
 
@@ -325,9 +353,18 @@ final class StorageRecoveryGameTests {
                 PlayerSymbioteData.DEFAULT.withSymbioteState(SymbioteState.BONDED_ACTIVE));
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
         BlockPos outside = h.absolutePos(CENTER).atY(level.getMinY() - 32);
+        //? if >1.21.1 {
         var previousSpawn = level.getRespawnData();
+        //?} else {
+        /*var previousSpawn = level.getSharedSpawnPos();
+        float previousAngle = level.getSharedSpawnAngle();
+        *///?}
         try {
+            //? if >1.21.1 {
             level.setRespawnData(LevelData.RespawnData.of(level.dimension(), outside, 0, 0));
+            //?} else {
+            /*level.setDefaultSpawnPos(outside, 0);
+            *///?}
             player.setPos(Vec3.atCenterOf(outside));
             HuskDeathHandler.onPlayerDeath(player);
             require(h, player.getInventory().countItem(Items.DIAMOND) == 5, "Failed placement cleared the inventory");
@@ -335,7 +372,11 @@ final class StorageRecoveryGameTests {
             require(h, bond.symbioteState() == SymbioteState.BONDED_ACTIVE && !bond.restorationHuskActive(),
                     "Failed placement committed recovery state");
         } finally {
+            //? if >1.21.1 {
             level.setRespawnData(previousSpawn);
+            //?} else {
+            /*level.setDefaultSpawnPos(previousSpawn, previousAngle);
+            *///?}
             level.getServer().getPlayerList().remove(player);
         }
         h.succeed();
@@ -393,6 +434,54 @@ final class StorageRecoveryGameTests {
         }
         h.getLevel().getServer().getPlayerList().remove(player);
         h.succeed();
+    }
+
+    private static void dashSafeLanding(GameTestHelper h) {
+        h.setBlock(CENTER, Blocks.STONE);
+        Vec3 landing = Vec3.atBottomCenterOf(h.absolutePos(CENTER).above());
+        var player = connectSurvivalPlayer(h);
+        var bonded = PlayerSymbioteData.DEFAULT.withSymbioteState(SymbioteState.BONDED_ACTIVE);
+        try {
+            AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(true));
+            player.setOnGround(false);
+            player.setPos(landing.add(0, 9, 0));
+            DashPayload.dash(player);
+            hardLanding(h, player, landing, false, "airborne dash");
+            hardLanding(h, player, landing, true, "next fall without a dash");
+
+            AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(false));
+            player.setOnGround(false);
+            player.setPos(landing.add(0, 9, 0));
+            DashPayload.dash(player);
+            hardLanding(h, player, landing, true, "rejected dash");
+
+            AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(true));
+            DashPayload.dash(player);
+            // Remain on the floor after a level dash, then start an unrelated fall.
+            player.setOnGroundWithMovement(true, false, Vec3.ZERO);
+            player.doCheckFallDamage(0, 0, 0, true);
+            player.tick();
+            player.tick();
+            hardLanding(h, player, landing, true, "grounded dash that never left the floor");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
+
+    private static void hardLanding(GameTestHelper h, ServerPlayer player, Vec3 landing,
+                                    boolean expectDamage, String phase) {
+        clearDamageCooldown(player);
+        player.setHealth(20);
+        player.setPos(landing.add(0, 9, 0));
+        // Replay the movement and fall checks used for accepted player move packets.
+        for (int height = 8; height >= 0; height--) {
+            boolean grounded = height == 0;
+            player.setPos(landing.add(0, height, 0));
+            player.setOnGroundWithMovement(grounded, false, new Vec3(0, -1, 0));
+            player.doCheckFallDamage(0, -1, 0, grounded);
+        }
+        require(h, (player.getHealth() < 20) == expectDamage, phase + ": health was " + player.getHealth());
     }
 
     private static void damageObservations(GameTestHelper h) {
@@ -478,18 +567,25 @@ final class StorageRecoveryGameTests {
     }
 
     /** Real Survival semantics and an acknowledged embedded connection are required to exercise player damage. */
-    private static ServerPlayer connectSurvivalPlayer(GameTestHelper h) {
+    static ServerPlayer connectSurvivalPlayer(GameTestHelper h) {
         var level = h.getLevel();
         var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "survival-fixture"), false);
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {};
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
+        //? if neoforge && <=1.21.1 {
+        /*net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
+        *///?}
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        //? if neoforge {
+        //? if neoforge && >1.21.1 {
         net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
         //?}
+        //? if >1.21.1 {
         player.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+        //?} else {
+        /*for (int tick = 0; tick < 60; tick++) player.tick(); // Wait out 1.21.1 login damage immunity.
+        *///?}
         player.setGameMode(GameType.SURVIVAL);
         player.snapTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)), 0, 0);
         require(h, player.connection.hasClientLoaded() && player.gameMode() == GameType.SURVIVAL,
@@ -497,7 +593,7 @@ final class StorageRecoveryGameTests {
         return player;
     }
 
-    private static void clearDamageCooldown(ServerPlayer player) {
+    static void clearDamageCooldown(ServerPlayer player) {
         //? if <26.3 {
         player.invulnerableTime = 0;
         //?} else {

@@ -206,9 +206,14 @@ public final class HuskPlacementHelper {
             }
         }
 
+//? if >1.21.1 {
         var spawn = deathLevel.getServer().getRespawnData();
         ServerLevel spawnLevel = deathLevel.getServer().getLevel(spawn.dimension());
         return spawnLevel == null ? null : findNear(spawnLevel, spawn.pos());
+//?} else {
+/*        ServerLevel spawnLevel = deathLevel.getServer().overworld();
+        return findNear(spawnLevel, spawnLevel.getSharedSpawnPos());
+*///?}
     }
 
     @Nullable

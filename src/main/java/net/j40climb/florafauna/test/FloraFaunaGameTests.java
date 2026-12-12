@@ -64,8 +64,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GlobalTestReporter;
+//? if >1.21.1 {
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+//?}
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 //? if <26.3 {
@@ -83,13 +85,12 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 //?}
 //? if neoforge {
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-//?} else {
+//?} else if >1.21.1 {
 /*import net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent;
 *///?}
 
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /**
  * GameTests for the Symbiote Dream + Commentary System.
@@ -106,9 +107,13 @@ public class FloraFaunaGameTests {
      */
     //? if neoforge {
     public static void register(IEventBus modEventBus) {
+        //? if >1.21.1 {
         modEventBus.addListener(FloraFaunaGameTests::registerTests);
+        //?} else {
+        /*modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(LegacyGameTests.class));
+        *///?}
     }
-    //?} else {
+    //?} else if >1.21.1 {
     /*public static void registerFabric() {
         net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent.initialize(FloraFaunaGameTests::registerTests);
     }
@@ -116,8 +121,8 @@ public class FloraFaunaGameTests {
 
     // Empty 6 x 4 x 5 room. Keep each test's blocks and entities inside the loaded structure.
     static final Identifier SMALL_TEST_ROOM = Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, "test_silk_garden");
-    private static final Identifier EMPTY_STRUCTURE = Identifier.withDefaultNamespace("empty");
 
+    //? if >1.21.1 {
     private static void registerTests(RegisterGameTestsEvent event) {
         // Fabric installs its XML reporter; retain it so headless results are machine-readable.
         //? if neoforge {
@@ -130,63 +135,74 @@ public class FloraFaunaGameTests {
                 new TestEnvironmentDefinition.AllOf()
         );
 
-        // Register all symbiote tests
-        registerVoiceCooldownTests(event, defaultEnv);
-        registerProgressSignalTests(event, defaultEnv);
-        registerChaosSuppressorTests(event, defaultEnv);
-        registerDialogueRepositoryTests(event, defaultEnv);
-        registerTest(event, defaultEnv, "resonant_bloom_natural_discovery", ResonantBloomGameTests::naturalDiscovery);
-        registerTest(event, defaultEnv, "resonant_bloom_drops_pollen", ResonantBloomGameTests::dropsPollen);
+        registerCases((name, structure, timeout, setupTicks, test) -> {
+            var data = new TestData<>(defaultEnv, structure, timeout, setupTicks, true);
+            event.registerTest(Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, name), new SimpleGameTestInstance(data, test));
+        });
+    }
+    //?}
+
+    static void registerCases(GameTestRegistrar tests) {
+        registerVoiceCooldownTests(tests);
+        registerProgressSignalTests(tests);
+        registerChaosSuppressorTests(tests);
+        registerDialogueRepositoryTests(tests);
+        tests.test("symbiote_passive_potion_precedence", SymbiotePassiveGameTests::potionPrecedence);
+        tests.test("symbiote_passive_potion_expiry", SymbiotePassiveGameTests::potionExpiry);
+        tests.test("symbiote_passive_survival_progression", SymbiotePassiveGameTests::survivalProgression);
+        tests.test("symbiote_passive_speed_save_compatibility", SymbiotePassiveGameTests::speedSaveCompatibility);
+        tests.test("resonant_bloom_natural_discovery", ResonantBloomGameTests::naturalDiscovery);
+        tests.test("resonant_bloom_drops_pollen", ResonantBloomGameTests::dropsPollen);
 
         // Register item input system tests
-        registerItemBufferTests(event, defaultEnv);
-        registerBufferTransferTests(event, defaultEnv);
-        registerClaimedItemDataTests(event, defaultEnv);
-        registerPodItemHandlerTests(event, defaultEnv);
+        registerItemBufferTests(tests);
+        registerBufferTransferTests(tests);
+        registerClaimedItemDataTests(tests);
+        registerPodItemHandlerTests(tests);
 
         // Register containment chamber tests
-        registerContainmentChamberTests(event, defaultEnv);
+        registerContainmentChamberTests(tests);
 
         // Register mob barrier tests
-        registerMobBarrierTests(event, defaultEnv);
-        registerStructureTest(event, defaultEnv, "slime_grate_harvest_and_reverse", SMALL_TEST_ROOM, 100, SlimeGrateTests::harvestAndReverse);
+        registerMobBarrierTests(tests);
+        tests.structure("slime_grate_harvest_and_reverse", SMALL_TEST_ROOM, 100, SlimeGrateTests::harvestAndReverse);
 
         // Register mining anchor tests
-        registerMiningAnchorTests(event, defaultEnv);
+        registerMiningAnchorTests(tests);
 
         // Register husk tests
-        registerHuskTests(event, defaultEnv);
-        StorageRecoveryGameTests.register(event, defaultEnv);
+        registerHuskTests(tests);
+        StorageRecoveryGameTests.register(tests);
 
         // Register symbiote state tests
-        registerSymbioteStateTests(event, defaultEnv);
+        registerSymbioteStateTests(tests);
 
         // Register mob transport tests
-        registerMobTransportTests(event, defaultEnv);
-        MobTransportReleaseGameTests.register(event, defaultEnv);
+        registerMobTransportTests(tests);
+        MobTransportReleaseGameTests.register(tests);
 
         // Register fear system tests
-        registerFearSystemTests(event, defaultEnv);
+        registerFearSystemTests(tests);
 
         // Register iron garden system tests
-        registerIronGardenSystemTests(event, defaultEnv);
+        registerIronGardenSystemTests(tests);
 
         // Register structure-based tests
-        registerItemInputStructureTests(event, defaultEnv);
-        registerStructureTest(event, defaultEnv, "silk_early_shear", SMALL_TEST_ROOM, 250, SpiderSilkTests::earlyCut);
-        registerStructureTest(event, defaultEnv, "silk_dispenser_harvest", SMALL_TEST_ROOM, 320, SpiderSilkTests::dispenser);
-        registerStructureTest(event, defaultEnv, "silk_wild_and_blocked", SMALL_TEST_ROOM, 145, SpiderSilkTests::blocked);
-        WalkthroughGameTests.register(event, defaultEnv);
+        registerItemInputStructureTests(tests);
+        tests.structure("silk_early_shear", SMALL_TEST_ROOM, 250, SpiderSilkTests::earlyCut);
+        tests.structure("silk_dispenser_harvest", SMALL_TEST_ROOM, 320, SpiderSilkTests::dispenser);
+        tests.structure("silk_wild_and_blocked", SMALL_TEST_ROOM, 145, SpiderSilkTests::blocked);
+        WalkthroughGameTests.register(tests);
     }
 
     // ==================== Voice Cooldown Tests ====================
 
-    private static void registerVoiceCooldownTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "voice_cooldown_initial_state", FloraFaunaGameTests::testVoiceCooldownInitialState);
-        registerTest(event, env, "voice_cooldown_tier1_can_speak", FloraFaunaGameTests::testVoiceCooldownTier1CanSpeak);
-        registerTest(event, env, "voice_cooldown_tier1_blocked_during_cooldown", FloraFaunaGameTests::testVoiceCooldownTier1BlockedDuringCooldown);
-        registerTest(event, env, "voice_cooldown_tier2_lockout", FloraFaunaGameTests::testVoiceCooldownTier2Lockout);
-        registerTest(event, env, "voice_cooldown_category_dampening", FloraFaunaGameTests::testVoiceCooldownCategoryDampening);
+    private static void registerVoiceCooldownTests(GameTestRegistrar tests) {
+        tests.test("voice_cooldown_initial_state", FloraFaunaGameTests::testVoiceCooldownInitialState);
+        tests.test("voice_cooldown_tier1_can_speak", FloraFaunaGameTests::testVoiceCooldownTier1CanSpeak);
+        tests.test("voice_cooldown_tier1_blocked_during_cooldown", FloraFaunaGameTests::testVoiceCooldownTier1BlockedDuringCooldown);
+        tests.test("voice_cooldown_tier2_lockout", FloraFaunaGameTests::testVoiceCooldownTier2Lockout);
+        tests.test("voice_cooldown_category_dampening", FloraFaunaGameTests::testVoiceCooldownCategoryDampening);
     }
 
     private static void testVoiceCooldownInitialState(GameTestHelper helper) {
@@ -271,11 +287,11 @@ public class FloraFaunaGameTests {
 
     // ==================== Progress Signal Tests ====================
 
-    private static void registerProgressSignalTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "progress_signal_initial_state", FloraFaunaGameTests::testProgressSignalInitialState);
-        registerTest(event, env, "progress_signal_state_transitions", FloraFaunaGameTests::testProgressSignalStateTransitions);
-        registerTest(event, env, "progress_signal_stall_detection", FloraFaunaGameTests::testProgressSignalStallDetection);
-        registerTest(event, env, "progress_signal_dream_state_tracking", FloraFaunaGameTests::testProgressSignalDreamStateTracking);
+    private static void registerProgressSignalTests(GameTestRegistrar tests) {
+        tests.test("progress_signal_initial_state", FloraFaunaGameTests::testProgressSignalInitialState);
+        tests.test("progress_signal_state_transitions", FloraFaunaGameTests::testProgressSignalStateTransitions);
+        tests.test("progress_signal_stall_detection", FloraFaunaGameTests::testProgressSignalStallDetection);
+        tests.test("progress_signal_dream_state_tracking", FloraFaunaGameTests::testProgressSignalDreamStateTracking);
     }
 
     private static void testProgressSignalInitialState(GameTestHelper helper) {
@@ -362,9 +378,9 @@ public class FloraFaunaGameTests {
 
     // ==================== Chaos Suppressor Tests ====================
 
-    private static void registerChaosSuppressorTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "chaos_suppressor_initial_state", FloraFaunaGameTests::testChaosSuppressorInitialState);
-        registerTest(event, env, "chaos_suppressor_threshold", FloraFaunaGameTests::testChaosSuppressorThreshold);
+    private static void registerChaosSuppressorTests(GameTestRegistrar tests) {
+        tests.test("chaos_suppressor_initial_state", FloraFaunaGameTests::testChaosSuppressorInitialState);
+        tests.test("chaos_suppressor_threshold", FloraFaunaGameTests::testChaosSuppressorThreshold);
     }
 
     private static void testChaosSuppressorInitialState(GameTestHelper helper) {
@@ -404,9 +420,9 @@ public class FloraFaunaGameTests {
 
     // ==================== Dialogue Repository Tests ====================
 
-    private static void registerDialogueRepositoryTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "dialogue_repository_empty_returns_empty", FloraFaunaGameTests::testDialogueRepositoryEmptyReturnsEmpty);
-        registerTest(event, env, "dialogue_repository_dream_selection", FloraFaunaGameTests::testDialogueRepositoryDreamSelection);
+    private static void registerDialogueRepositoryTests(GameTestRegistrar tests) {
+        tests.test("dialogue_repository_empty_returns_empty", FloraFaunaGameTests::testDialogueRepositoryEmptyReturnsEmpty);
+        tests.test("dialogue_repository_dream_selection", FloraFaunaGameTests::testDialogueRepositoryDreamSelection);
     }
 
     private static void testDialogueRepositoryEmptyReturnsEmpty(GameTestHelper helper) {
@@ -458,15 +474,15 @@ public class FloraFaunaGameTests {
 
     // ==================== Item Input Buffer Tests ====================
 
-    private static void registerItemBufferTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "item_buffer_initial_state", FloraFaunaGameTests::testItemBufferInitialState);
-        registerTest(event, env, "item_buffer_add_and_retrieve", FloraFaunaGameTests::testItemBufferAddAndRetrieve);
-        registerTest(event, env, "item_buffer_stack_merging", FloraFaunaGameTests::testItemBufferStackMerging);
-        registerTest(event, env, "item_buffer_full_detection", FloraFaunaGameTests::testItemBufferFullDetection);
-        registerTest(event, env, "item_buffer_partial_merge_to_full", FloraFaunaGameTests::testItemBufferPartialMergeToFull);
-        registerTest(event, env, "item_buffer_overflow_to_new_slot", FloraFaunaGameTests::testItemBufferOverflowToNewSlot);
-        registerTest(event, env, "item_buffer_peek_no_remove", FloraFaunaGameTests::testItemBufferPeekNoRemove);
-        registerTest(event, env, "item_buffer_clear", FloraFaunaGameTests::testItemBufferClear);
+    private static void registerItemBufferTests(GameTestRegistrar tests) {
+        tests.test("item_buffer_initial_state", FloraFaunaGameTests::testItemBufferInitialState);
+        tests.test("item_buffer_add_and_retrieve", FloraFaunaGameTests::testItemBufferAddAndRetrieve);
+        tests.test("item_buffer_stack_merging", FloraFaunaGameTests::testItemBufferStackMerging);
+        tests.test("item_buffer_full_detection", FloraFaunaGameTests::testItemBufferFullDetection);
+        tests.test("item_buffer_partial_merge_to_full", FloraFaunaGameTests::testItemBufferPartialMergeToFull);
+        tests.test("item_buffer_overflow_to_new_slot", FloraFaunaGameTests::testItemBufferOverflowToNewSlot);
+        tests.test("item_buffer_peek_no_remove", FloraFaunaGameTests::testItemBufferPeekNoRemove);
+        tests.test("item_buffer_clear", FloraFaunaGameTests::testItemBufferClear);
     }
 
     private static void testItemBufferInitialState(GameTestHelper helper) {
@@ -570,12 +586,12 @@ public class FloraFaunaGameTests {
 
     // ==================== Buffer Transfer Tests ====================
 
-    private static void registerBufferTransferTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "buffer_transfer_basic", FloraFaunaGameTests::testBufferTransferBasic);
-        registerTest(event, env, "buffer_transfer_partial", FloraFaunaGameTests::testBufferTransferPartial);
-        registerTest(event, env, "buffer_transfer_empty_source", FloraFaunaGameTests::testBufferTransferEmptySource);
-        registerTest(event, env, "buffer_transfer_full_destination", FloraFaunaGameTests::testBufferTransferFullDestination);
-        registerTest(event, env, "buffer_transfer_one_stack", FloraFaunaGameTests::testBufferTransferOneStack);
+    private static void registerBufferTransferTests(GameTestRegistrar tests) {
+        tests.test("buffer_transfer_basic", FloraFaunaGameTests::testBufferTransferBasic);
+        tests.test("buffer_transfer_partial", FloraFaunaGameTests::testBufferTransferPartial);
+        tests.test("buffer_transfer_empty_source", FloraFaunaGameTests::testBufferTransferEmptySource);
+        tests.test("buffer_transfer_full_destination", FloraFaunaGameTests::testBufferTransferFullDestination);
+        tests.test("buffer_transfer_one_stack", FloraFaunaGameTests::testBufferTransferOneStack);
     }
 
     private static void testBufferTransferBasic(GameTestHelper helper) {
@@ -695,10 +711,10 @@ public class FloraFaunaGameTests {
 
     // ==================== Claimed Item Data Tests ====================
 
-    private static void registerClaimedItemDataTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "claimed_data_initial_state", FloraFaunaGameTests::testClaimedDataInitialState);
-        registerTest(event, env, "claimed_data_animation_progress", FloraFaunaGameTests::testClaimedDataAnimationProgress);
-        registerTest(event, env, "claimed_data_animation_completion", FloraFaunaGameTests::testClaimedDataAnimationCompletion);
+    private static void registerClaimedItemDataTests(GameTestRegistrar tests) {
+        tests.test("claimed_data_initial_state", FloraFaunaGameTests::testClaimedDataInitialState);
+        tests.test("claimed_data_animation_progress", FloraFaunaGameTests::testClaimedDataAnimationProgress);
+        tests.test("claimed_data_animation_completion", FloraFaunaGameTests::testClaimedDataAnimationCompletion);
     }
 
     private static void testClaimedDataInitialState(GameTestHelper helper) {
@@ -769,11 +785,11 @@ public class FloraFaunaGameTests {
 
     // ==================== Pod Item Handler Tests ====================
 
-    private static void registerPodItemHandlerTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "pod_handler_extract_from_buffer", FloraFaunaGameTests::testPodHandlerExtractFromBuffer);
-        registerTest(event, env, "pod_handler_buffer_sync", FloraFaunaGameTests::testPodHandlerBufferSync);
-        registerTest(event, env, "pod_handler_extract_with_transaction", FloraFaunaGameTests::testPodHandlerExtractWithTransaction);
-        registerTest(event, env, "pod_capability_registered", FloraFaunaGameTests::testPodCapabilityRegistered);
+    private static void registerPodItemHandlerTests(GameTestRegistrar tests) {
+        tests.test("pod_handler_extract_from_buffer", FloraFaunaGameTests::testPodHandlerExtractFromBuffer);
+        tests.test("pod_handler_buffer_sync", FloraFaunaGameTests::testPodHandlerBufferSync);
+        tests.test("pod_handler_extract_with_transaction", FloraFaunaGameTests::testPodHandlerExtractWithTransaction);
+        tests.test("pod_capability_registered", FloraFaunaGameTests::testPodCapabilityRegistered);
     }
 
     /**
@@ -1030,8 +1046,8 @@ public class FloraFaunaGameTests {
 
     // ==================== Containment Chamber Tests ====================
 
-    private static void registerContainmentChamberTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "containment_chamber_slot_validation", FloraFaunaGameTests::testContainmentChamberSlotValidation);
+    private static void registerContainmentChamberTests(GameTestRegistrar tests) {
+        tests.test("containment_chamber_slot_validation", FloraFaunaGameTests::testContainmentChamberSlotValidation);
     }
 
     private static void testContainmentChamberSlotValidation(GameTestHelper helper) {
@@ -1071,16 +1087,16 @@ public class FloraFaunaGameTests {
 
     // ==================== Mob Barrier Tests ====================
 
-    private static void registerMobBarrierTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "mob_barrier_saved_and_network_filters", MobBarrierGameTests::oldPreset);
-        registerTest(event, env, "mob_barrier_rejects_oversize_edits", MobBarrierGameTests::boundedEdits);
-        registerTest(event, env, "mob_barrier_validates_held_preset", MobBarrierGameTests::heldPreset);
-        registerTest(event, env, "mob_barrier_config_default_empty", FloraFaunaGameTests::testMobBarrierConfigDefaultEmpty);
-        registerTest(event, env, "mob_barrier_config_add_remove_entity_id", FloraFaunaGameTests::testMobBarrierConfigAddRemoveEntityId);
-        registerTest(event, env, "mob_barrier_config_add_remove_tag", FloraFaunaGameTests::testMobBarrierConfigAddRemoveTag);
-        registerTest(event, env, "mob_barrier_config_validation", FloraFaunaGameTests::testMobBarrierConfigValidation);
-        registerTest(event, env, "mob_barrier_blocks_configured_entity", FloraFaunaGameTests::testMobBarrierBlocksConfiguredEntity);
-        registerTest(event, env, "mob_barrier_allows_unconfigured_entity", FloraFaunaGameTests::testMobBarrierAllowsUnconfiguredEntity);
+    private static void registerMobBarrierTests(GameTestRegistrar tests) {
+        tests.test("mob_barrier_saved_and_network_filters", MobBarrierGameTests::oldPreset);
+        tests.test("mob_barrier_rejects_oversize_edits", MobBarrierGameTests::boundedEdits);
+        tests.test("mob_barrier_validates_held_preset", MobBarrierGameTests::heldPreset);
+        tests.test("mob_barrier_config_default_empty", FloraFaunaGameTests::testMobBarrierConfigDefaultEmpty);
+        tests.test("mob_barrier_config_add_remove_entity_id", FloraFaunaGameTests::testMobBarrierConfigAddRemoveEntityId);
+        tests.test("mob_barrier_config_add_remove_tag", FloraFaunaGameTests::testMobBarrierConfigAddRemoveTag);
+        tests.test("mob_barrier_config_validation", FloraFaunaGameTests::testMobBarrierConfigValidation);
+        tests.test("mob_barrier_blocks_configured_entity", FloraFaunaGameTests::testMobBarrierBlocksConfiguredEntity);
+        tests.test("mob_barrier_allows_unconfigured_entity", FloraFaunaGameTests::testMobBarrierAllowsUnconfiguredEntity);
     }
 
     private static void testMobBarrierConfigDefaultEmpty(GameTestHelper helper) {
@@ -1228,16 +1244,16 @@ public class FloraFaunaGameTests {
 
     // ==================== Mining Anchor Tests ====================
 
-    private static void registerMiningAnchorTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "anchor_fill_state_normal", FloraFaunaGameTests::testAnchorFillStateNormal);
-        registerTest(event, env, "anchor_fill_state_warning", FloraFaunaGameTests::testAnchorFillStateWarning);
-        registerTest(event, env, "anchor_fill_state_full", FloraFaunaGameTests::testAnchorFillStateFull);
-        registerTest(event, env, "anchor_fill_state_edge_cases", FloraFaunaGameTests::testAnchorFillStateEdgeCases);
-        registerTest(event, env, "pod_slot_count_tier1", FloraFaunaGameTests::testPodSlotCountTier1);
-        registerTest(event, env, "pod_slot_count_tier2", FloraFaunaGameTests::testPodSlotCountTier2);
-        registerTest(event, env, "anchor_tier1_capacity", FloraFaunaGameTests::testAnchorTier1Capacity);
-        registerTest(event, env, "anchor_tier2_capacity", FloraFaunaGameTests::testAnchorTier2Capacity);
-        registerTest(event, env, "anchor_fill_state_potential_capacity", FloraFaunaGameTests::testAnchorFillStatePotentialCapacity);
+    private static void registerMiningAnchorTests(GameTestRegistrar tests) {
+        tests.test("anchor_fill_state_normal", FloraFaunaGameTests::testAnchorFillStateNormal);
+        tests.test("anchor_fill_state_warning", FloraFaunaGameTests::testAnchorFillStateWarning);
+        tests.test("anchor_fill_state_full", FloraFaunaGameTests::testAnchorFillStateFull);
+        tests.test("anchor_fill_state_edge_cases", FloraFaunaGameTests::testAnchorFillStateEdgeCases);
+        tests.test("pod_slot_count_tier1", FloraFaunaGameTests::testPodSlotCountTier1);
+        tests.test("pod_slot_count_tier2", FloraFaunaGameTests::testPodSlotCountTier2);
+        tests.test("anchor_tier1_capacity", FloraFaunaGameTests::testAnchorTier1Capacity);
+        tests.test("anchor_tier2_capacity", FloraFaunaGameTests::testAnchorTier2Capacity);
+        tests.test("anchor_fill_state_potential_capacity", FloraFaunaGameTests::testAnchorFillStatePotentialCapacity);
     }
 
     private static void testAnchorFillStateNormal(GameTestHelper helper) {
@@ -1475,10 +1491,10 @@ public class FloraFaunaGameTests {
 
     // ==================== Husk Tests ====================
 
-    private static void registerHuskTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "husk_type_restoration", FloraFaunaGameTests::testHuskTypeRestoration);
-        registerTest(event, env, "husk_type_container", FloraFaunaGameTests::testHuskTypeContainer);
-        registerTest(event, env, "husk_type_broken", FloraFaunaGameTests::testHuskTypeBroken);
+    private static void registerHuskTests(GameTestRegistrar tests) {
+        tests.test("husk_type_restoration", FloraFaunaGameTests::testHuskTypeRestoration);
+        tests.test("husk_type_container", FloraFaunaGameTests::testHuskTypeContainer);
+        tests.test("husk_type_broken", FloraFaunaGameTests::testHuskTypeBroken);
     }
 
     private static void testHuskTypeRestoration(GameTestHelper helper) {
@@ -1519,11 +1535,11 @@ public class FloraFaunaGameTests {
 
     // ==================== Symbiote State Tests ====================
 
-    private static void registerSymbioteStateTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "symbiote_state_unbound", FloraFaunaGameTests::testSymbioteStateUnbound);
-        registerTest(event, env, "symbiote_state_ready_to_bind", FloraFaunaGameTests::testSymbioteStateReadyToBind);
-        registerTest(event, env, "symbiote_state_bonded_active", FloraFaunaGameTests::testSymbioteStateBondedActive);
-        registerTest(event, env, "symbiote_state_bonded_weakened", FloraFaunaGameTests::testSymbioteStateBondedWeakened);
+    private static void registerSymbioteStateTests(GameTestRegistrar tests) {
+        tests.test("symbiote_state_unbound", FloraFaunaGameTests::testSymbioteStateUnbound);
+        tests.test("symbiote_state_ready_to_bind", FloraFaunaGameTests::testSymbioteStateReadyToBind);
+        tests.test("symbiote_state_bonded_active", FloraFaunaGameTests::testSymbioteStateBondedActive);
+        tests.test("symbiote_state_bonded_weakened", FloraFaunaGameTests::testSymbioteStateBondedWeakened);
     }
 
     private static void testSymbioteStateUnbound(GameTestHelper helper) {
@@ -1576,25 +1592,25 @@ public class FloraFaunaGameTests {
 
     // ==================== Mob Transport Tests ====================
 
-    private static void registerMobTransportTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerTest(event, env, "mob_symbiote_data_default", FloraFaunaGameTests::testMobSymbioteDataDefault);
-        registerTest(event, env, "mob_symbiote_data_bonding", FloraFaunaGameTests::testMobSymbioteDataBonding);
-        registerTest(event, env, "mob_symbiote_data_release_immunity", FloraFaunaGameTests::testMobSymbioteDataReleaseImmunity);
-        registerTest(event, env, "captured_mob_buffer_capacity", FloraFaunaGameTests::testCapturedMobBufferCapacity);
-        registerTest(event, env, "captured_mob_buffer_add_poll", FloraFaunaGameTests::testCapturedMobBufferAddPoll);
-        registerTest(event, env, "mob_capture_eligibility_player", FloraFaunaGameTests::testMobCaptureEligibilityPlayer);
-        registerTest(event, env, "mob_capture_eligibility_boss", FloraFaunaGameTests::testMobCaptureEligibilityBoss);
-        registerTest(event, env, "mob_capture_eligibility_not_bondable", FloraFaunaGameTests::testMobCaptureEligibilityNotBondable);
-        registerTest(event, env, "mob_capture_eligibility_recently_released", FloraFaunaGameTests::testMobCaptureEligibilityRecentlyReleased);
-        registerTest(event, env, "captured_mob_ticket_ready_check", FloraFaunaGameTests::testCapturedMobTicketReadyCheck);
+    private static void registerMobTransportTests(GameTestRegistrar tests) {
+        tests.test("mob_symbiote_data_default", FloraFaunaGameTests::testMobSymbioteDataDefault);
+        tests.test("mob_symbiote_data_bonding", FloraFaunaGameTests::testMobSymbioteDataBonding);
+        tests.test("mob_symbiote_data_release_immunity", FloraFaunaGameTests::testMobSymbioteDataReleaseImmunity);
+        tests.test("captured_mob_buffer_capacity", FloraFaunaGameTests::testCapturedMobBufferCapacity);
+        tests.test("captured_mob_buffer_add_poll", FloraFaunaGameTests::testCapturedMobBufferAddPoll);
+        tests.test("mob_capture_eligibility_player", FloraFaunaGameTests::testMobCaptureEligibilityPlayer);
+        tests.test("mob_capture_eligibility_boss", FloraFaunaGameTests::testMobCaptureEligibilityBoss);
+        tests.test("mob_capture_eligibility_not_bondable", FloraFaunaGameTests::testMobCaptureEligibilityNotBondable);
+        tests.test("mob_capture_eligibility_recently_released", FloraFaunaGameTests::testMobCaptureEligibilityRecentlyReleased);
+        tests.test("captured_mob_ticket_ready_check", FloraFaunaGameTests::testCapturedMobTicketReadyCheck);
         // Lure goal tests
-        registerTest(event, env, "lure_goal_only_bonded_mobs", FloraFaunaGameTests::testLureGoalOnlyBondedMobs);
-        registerTest(event, env, "lure_goal_start_and_stop", FloraFaunaGameTests::testLureGoalStartAndStop);
-        registerTest(event, env, "lure_goal_is_being_lured_to", FloraFaunaGameTests::testLureGoalIsBeingLuredTo);
-        registerTest(event, env, "lure_goal_switch_target", FloraFaunaGameTests::testLureGoalSwitchTarget);
+        tests.test("lure_goal_only_bonded_mobs", FloraFaunaGameTests::testLureGoalOnlyBondedMobs);
+        tests.test("lure_goal_start_and_stop", FloraFaunaGameTests::testLureGoalStartAndStop);
+        tests.test("lure_goal_is_being_lured_to", FloraFaunaGameTests::testLureGoalIsBeingLuredTo);
+        tests.test("lure_goal_switch_target", FloraFaunaGameTests::testLureGoalSwitchTarget);
         // MobSymbiote item and MobOutput release tests
-        registerTest(event, env, "mob_symbiote_item_bonds_mob", FloraFaunaGameTests::testMobSymbioteItemBondsMob);
-        registerTest(event, env, "mob_output_release_clears_lure_goal", FloraFaunaGameTests::testMobOutputReleaseClearsLureGoal);
+        tests.test("mob_symbiote_item_bonds_mob", FloraFaunaGameTests::testMobSymbioteItemBondsMob);
+        tests.test("mob_output_release_clears_lure_goal", FloraFaunaGameTests::testMobOutputReleaseClearsLureGoal);
     }
 
     private static void testMobSymbioteDataDefault(GameTestHelper helper) {
@@ -2036,21 +2052,21 @@ public class FloraFaunaGameTests {
 
     // ==================== Fear System Tests ====================
 
-    private static void registerFearSystemTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        FearHabitatGameTests.register(event, env);
-        registerTest(event, env, "fear_state_helper_methods", FloraFaunaGameTests::testFearStateHelperMethods);
-        registerTest(event, env, "fear_data_default_state", FloraFaunaGameTests::testFearDataDefaultState);
-        registerTest(event, env, "fear_data_state_transitions", FloraFaunaGameTests::testFearDataStateTransitions);
-        registerTest(event, env, "fear_data_leak_count", FloraFaunaGameTests::testFearDataLeakCount);
-        registerTest(event, env, "fear_data_fear_source_pos", FloraFaunaGameTests::testFearDataFearSourcePos);
-        registerTest(event, env, "fear_data_ticks_in_state", FloraFaunaGameTests::testFearDataTicksInState);
+    private static void registerFearSystemTests(GameTestRegistrar tests) {
+        FearHabitatGameTests.register(tests);
+        tests.test("fear_state_helper_methods", FloraFaunaGameTests::testFearStateHelperMethods);
+        tests.test("fear_data_default_state", FloraFaunaGameTests::testFearDataDefaultState);
+        tests.test("fear_data_state_transitions", FloraFaunaGameTests::testFearDataStateTransitions);
+        tests.test("fear_data_leak_count", FloraFaunaGameTests::testFearDataLeakCount);
+        tests.test("fear_data_fear_source_pos", FloraFaunaGameTests::testFearDataFearSourcePos);
+        tests.test("fear_data_ticks_in_state", FloraFaunaGameTests::testFearDataTicksInState);
 
         // FearSourceDetector tests
-        registerTest(event, env, "fear_source_creeper_sources", FloraFaunaGameTests::testFearSourceCreeperSources);
-        registerTest(event, env, "fear_source_record_creation", FloraFaunaGameTests::testFearSourceRecordCreation);
+        tests.test("fear_source_creeper_sources", FloraFaunaGameTests::testFearSourceCreeperSources);
+        tests.test("fear_source_record_creation", FloraFaunaGameTests::testFearSourceRecordCreation);
 
         // AreaScanner tests
-        registerTest(event, env, "area_scanner_count_blocks", FloraFaunaGameTests::testAreaScannerCountBlocks);
+        tests.test("area_scanner_count_blocks", FloraFaunaGameTests::testAreaScannerCountBlocks);
     }
 
     private static void testFearStateHelperMethods(GameTestHelper helper) {
@@ -2302,8 +2318,8 @@ public class FloraFaunaGameTests {
 
     // ==================== Item Input Structure Tests ====================
 
-    private static void registerItemInputStructureTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        registerStructureTest(event, env, "item_input_collects_and_transfers",
+    private static void registerItemInputStructureTests(GameTestRegistrar tests) {
+        tests.structure("item_input_collects_and_transfers",
                 DevPlot.ITEM_INPUT.structure(), 200, FloraFaunaGameTests::testItemInputCollectsAndTransfers);
     }
 
@@ -2368,23 +2384,23 @@ public class FloraFaunaGameTests {
 
     // ==================== Iron Garden System Tests ====================
 
-    private static void registerIronGardenSystemTests(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
+    private static void registerIronGardenSystemTests(GameTestRegistrar tests) {
         // IronGardenState tests
-        registerTest(event, env, "iron_garden_state_helper_methods", FloraFaunaGameTests::testIronGardenStateHelperMethods);
+        tests.test("iron_garden_state_helper_methods", FloraFaunaGameTests::testIronGardenStateHelperMethods);
 
         // IronGardenData tests
-        registerTest(event, env, "iron_garden_data_default_state", FloraFaunaGameTests::testIronGardenDataDefaultState);
-        registerTest(event, env, "iron_garden_data_state_transitions", FloraFaunaGameTests::testIronGardenDataStateTransitions);
-        registerTest(event, env, "iron_garden_data_combat_breaks_calm", FloraFaunaGameTests::testIronGardenDataCombatBreaksCalm);
-        registerTest(event, env, "iron_garden_data_increment_plants", FloraFaunaGameTests::testIronGardenDataIncrementPlants);
-        registerTest(event, env, "iron_garden_data_increment_harvests", FloraFaunaGameTests::testIronGardenDataIncrementHarvests);
-        registerTest(event, env, "iron_garden_data_garden_center", FloraFaunaGameTests::testIronGardenDataGardenCenter);
-        registerTest(event, env, "iron_garden_data_carried_poppies", FloraFaunaGameTests::testIronGardenDataCarriedPoppies);
-        registerTest(event, env, "iron_garden_no_storage", FloraFaunaGameTests::testIronGardenNoStorage);
+        tests.test("iron_garden_data_default_state", FloraFaunaGameTests::testIronGardenDataDefaultState);
+        tests.test("iron_garden_data_state_transitions", FloraFaunaGameTests::testIronGardenDataStateTransitions);
+        tests.test("iron_garden_data_combat_breaks_calm", FloraFaunaGameTests::testIronGardenDataCombatBreaksCalm);
+        tests.test("iron_garden_data_increment_plants", FloraFaunaGameTests::testIronGardenDataIncrementPlants);
+        tests.test("iron_garden_data_increment_harvests", FloraFaunaGameTests::testIronGardenDataIncrementHarvests);
+        tests.test("iron_garden_data_garden_center", FloraFaunaGameTests::testIronGardenDataGardenCenter);
+        tests.test("iron_garden_data_carried_poppies", FloraFaunaGameTests::testIronGardenDataCarriedPoppies);
+        tests.test("iron_garden_no_storage", FloraFaunaGameTests::testIronGardenNoStorage);
 
         // IronGardenHelper tests
-        registerTest(event, env, "iron_garden_helper_eligibility", FloraFaunaGameTests::testIronGardenHelperEligibility);
-        registerTest(event, env, "iron_garden_helper_format_ticks", FloraFaunaGameTests::testIronGardenHelperFormatTicks);
+        tests.test("iron_garden_helper_eligibility", FloraFaunaGameTests::testIronGardenHelperEligibility);
+        tests.test("iron_garden_helper_format_ticks", FloraFaunaGameTests::testIronGardenHelperFormatTicks);
     }
 
     private static void testIronGardenStateHelperMethods(GameTestHelper helper) {
@@ -2700,50 +2716,4 @@ public class FloraFaunaGameTests {
         *///?}
     }
 
-    /**
-     * Register a test with a custom structure.
-     */
-    static void registerStructureTest(
-            RegisterGameTestsEvent event,
-            Holder<TestEnvironmentDefinition<?>> env,
-            String name,
-            Identifier structure,
-            int maxTicks,
-            Consumer<GameTestHelper> testFunction
-    ) {
-        Identifier testId = Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, name);
-
-        TestData<Holder<TestEnvironmentDefinition<?>>> testData = new TestData<>(
-                env,
-                structure,
-                maxTicks,
-                20,   // setupTicks - give block entities time to load
-                true  // required
-        );
-
-        event.registerTest(testId, new SimpleGameTestInstance(testData, testFunction));
-    }
-
-    /**
-     * Register a test with the default empty structure and settings.
-     */
-    static void registerTest(
-            RegisterGameTestsEvent event,
-            Holder<TestEnvironmentDefinition<?>> env,
-            String name,
-            Consumer<GameTestHelper> testFunction
-    ) {
-        Identifier testId = Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, name);
-
-        TestData<Holder<TestEnvironmentDefinition<?>>> testData = new TestData<>(
-                env,
-                EMPTY_STRUCTURE,
-                100, // maxTicks
-                0,   // setupTicks
-                true  // required
-        );
-
-        // Create a SimpleGameTestInstance wrapper
-        event.registerTest(testId, new SimpleGameTestInstance(testData, testFunction));
-    }
 }

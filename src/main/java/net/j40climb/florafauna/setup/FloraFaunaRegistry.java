@@ -19,7 +19,6 @@ import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChambe
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
 import net.j40climb.florafauna.common.block.husk.HuskBlock;
 import net.j40climb.florafauna.common.block.husk.HuskBlockEntity;
-import net.j40climb.florafauna.common.block.husk.HuskType;
 import net.j40climb.florafauna.common.block.mininganchor.Tier1MiningAnchorBlock;
 import net.j40climb.florafauna.common.block.mininganchor.Tier1MiningAnchorBlockEntity;
 import net.j40climb.florafauna.common.block.mininganchor.Tier2MiningAnchorBlock;
@@ -66,13 +65,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.SpawnEggItem;
+//? if >1.21.1 {
 import net.minecraft.world.item.component.Consumable;
+//?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -81,7 +81,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.network.IContainerFactory;
 import net.neoforged.neoforge.registries.*;
 import net.j40climb.florafauna.platform.registry.AttachmentBuilder;
 //?} else {
@@ -175,7 +174,7 @@ public class FloraFaunaRegistry {
             props -> new HuskBlock(props
                     .strength(50f, 1200f)
                     .sound(SoundType.SCULK)
-                    .lightLevel(state -> state.getValue(HuskBlock.HUSK_TYPE) == HuskType.RESTORATION ? 7 : 0)
+                    .lightLevel(state -> state.getValue(HuskBlock.HUSK_TYPE).holdsItems() ? 10 : 0)
                     .noOcclusion()
             ));
 
@@ -308,6 +307,7 @@ public class FloraFaunaRegistry {
             DormantSymbioteItem::new);
 
     public static final Supplier<Item> SYMBIOTIC_POLLEN = ITEMS.registerItem("symbiotic_pollen", properties ->
+//? if >1.21.1 {
             new SymbioticPollenItem(properties.component(net.minecraft.core.component.DataComponents.CONSUMABLE,
                     Consumable.builder()
                             .consumeSeconds(1.2f)
@@ -316,15 +316,31 @@ public class FloraFaunaRegistry {
                             .hasConsumeParticles(true)
                             .build()
             )));
+//?} else {
+/*            new SymbioticPollenItem(properties.food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(0).saturationModifier(0).alwaysEdible().build())));
+*///?}
 
     public static final Supplier<Item> MOB_SYMBIOTE = ITEMS.registerItem("mob_symbiote",
             MobSymbioteItem::new);
 
     // Spawn Eggs (entities must be declared before these)
     public static final Supplier<Item> GECKO_SPAWN_EGG = ITEMS.registerItem("gecko_spawn_egg", properties ->
+            //? if >1.21.1 {
             new SpawnEggItem(properties.spawnEgg(GECKO.get())));
+            //?} else if neoforge {
+            /*new net.neoforged.neoforge.common.DeferredSpawnEggItem(GECKO, 0xFFFFFF, 0xFFFFFF, properties));
+            *///?} else {
+            /*new SpawnEggItem(GECKO.get(), 0xFFFFFF, 0xFFFFFF, properties));
+            *///?}
     public static final Supplier<Item> LIZARD_SPAWN_EGG = ITEMS.registerItem("lizard_spawn_egg", properties ->
+            //? if >1.21.1 {
             new SpawnEggItem(properties.spawnEgg(LIZARD.get())));
+            //?} else if neoforge {
+            /*new net.neoforged.neoforge.common.DeferredSpawnEggItem(LIZARD, 0xFFFFFF, 0xFFFFFF, properties));
+            *///?} else {
+            /*new SpawnEggItem(LIZARD.get(), 0xFFFFFF, 0xFFFFFF, properties));
+            *///?}
 
     // ==================== BLOCK ENTITIES ====================
 
@@ -386,13 +402,16 @@ public class FloraFaunaRegistry {
 
     // ==================== MENUS ====================
 
+    public static final Identifier CONTAINMENT_CHAMBER_MENU_ID =
+            Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, "containment_chamber");
+
     //? if neoforge {
     public static final Supplier<MenuType<ContainmentChamberMenu>> CONTAINMENT_CHAMBER_MENU =
-            registerMenuType("containment_chamber", ContainmentChamberMenu::new);
+            MENUS.register(CONTAINMENT_CHAMBER_MENU_ID.getPath(), () -> IMenuTypeExtension.create(ContainmentChamberMenu::new));
 
     //?} else {
     /*    public static final Supplier<MenuType<ContainmentChamberMenu>> CONTAINMENT_CHAMBER_MENU =
-            MENUS.register("containment_chamber", () -> new ExtendedMenuType<>(
+            MENUS.register(CONTAINMENT_CHAMBER_MENU_ID.getPath(), () -> new ExtendedMenuType<>(
                     (id, inventory, pos) -> new ContainmentChamberMenu(id, inventory,
                             inventory.player.level().getBlockEntity(pos), new SimpleContainerData(2)),
                     BlockPos.STREAM_CODEC));
@@ -510,14 +529,6 @@ public class FloraFaunaRegistry {
     }
 
     //? if neoforge {
-    /**
-     * Helper to register menu types.
-     */
-    private static <T extends AbstractContainerMenu> Supplier<MenuType<T>> registerMenuType(
-            String name, IContainerFactory<T> factory) {
-        return MENUS.register(name, () -> IMenuTypeExtension.create(factory));
-    }
-
     //?}
 
     // ==================== INITIALIZATION ====================

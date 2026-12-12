@@ -14,6 +14,7 @@ stonecutter.constants.put('neoforge', true)
 def loaderSources = sourceSets.create('neoforge')
 sourceSets.main.java.source(loaderSources.java)
 sourceSets.main.resources.source(loaderSources.resources)
+if (minecraft_version == '1.21.1') sourceSets.main.java.source(sourceSets.create('transfer').java)
 
 repositories {
     mavenLocal()
@@ -24,7 +25,7 @@ base {
     archivesName = "$mod_id-$project.name"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(minecraft_version == '1.21.1' ? 21 : 25)
 
 // Worktree-specific run directory suffix for multi-agent parallel development
 def wt = rootProject.projectDir.name
@@ -35,6 +36,7 @@ def companionNames = ['hammer', 'frenchies'].findAll { companion ->
             gradle.includedBuilds.any { it.name == "dev-${companion}" || it.name == "dev-${companion}-${minecraft_version}" }
 }
 def profile = companionNames ? companionNames.sort().join('-') : 'core'
+def devTemplate = minecraft_version == '1.21.1' ? file('dev/world-template/dev') : rootProject.file('dev/world-template/dev')
 def clientDir = new File(runRoot, "client-${wt}-${profile}")
 def devOptions = project.name == '26.3-neoforge' ? file('dev/options-template.txt') : rootProject.file('dev/options-template.txt')
 def generatedResources = layout.buildDirectory.dir('generated/resources/datagen').get().asFile
@@ -52,13 +54,14 @@ if (playtestId != null && (!(playtestId ==~ /[0-9a-f]{32}/) || !(playtestScenari
     throw new GradleException('Use scripts/test_dev_world.ps1 to prepare an isolated world playtest.')
 }
 // Sources that use different provider contracts or rendering hooks live with their target.
-sourceSets.main.java.srcDir 'target/java'
-sourceSets.main.resources.srcDir 'target/resources'
+def sharedTargetDir = rootProject.file("versions/${findProperty('shared_target') ?: project.name}/target")
+sourceSets.main.java.srcDir new File(sharedTargetDir, 'java')
+sourceSets.main.resources.srcDir new File(sharedTargetDir, 'resources')
 
 apply from: rootProject.file('gradle/version-compat.gradle')
 
 sourceSets.create('playtest') {
-    java.srcDir 'target/playtest'
+    java.srcDir new File(sharedTargetDir, 'playtest')
     compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
@@ -76,7 +79,7 @@ neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
 
-    accessTransformers.from(file('target/resources/META-INF/accesstransformer.cfg'))
+    accessTransformers.from(new File(sharedTargetDir, 'resources/META-INF/accesstransformer.cfg'))
 
     // Default run configurations.
     // These can be tweaked, removed, or duplicated as needed.
@@ -134,7 +137,7 @@ neoForge {
             //   - Customize: Tunneler's Dream preset
             // DevWorldSetup.java will handle gamerules on join
             if (new File(clientDir, "saves/${devSave}/level.dat").isFile() ||
-                    (devSave == 'dev' && rootProject.file('dev/world-template/dev/level.dat').isFile())) {
+                    (devSave == 'dev' && new File(devTemplate, 'level.dat').isFile())) {
                 programArguments.addAll '--quickPlaySingleplayer', devSave
             }
 
@@ -162,10 +165,21 @@ neoForge {
                 if (!(selector ==~ /[a-z0-9_.*?-]+:[a-z0-9_.*?\/-]+/)) {
                     throw new GradleException('Use a namespaced GameTest ID or wildcard, e.g. florafauna:slime_grate_harvest_and_reverse')
                 }
-                programArguments.addAll '--tests', selector
+                if (minecraft_version == '1.21.1') {
+                    systemProperty 'florafauna.gametest.filter', selector
+                } else {
+                    programArguments.addAll '--tests', selector
+                }
             }
         }
 
+        if (minecraft_version == '1.21.1') {
+            data {
+                data()
+                gameDirectory = new File(runRoot, "data-${wt}")
+                programArguments.addAll '--mod', project.mod_id, '--all', '--output', generatedResources.absolutePath, '--existing', sharedResources.absolutePath
+            }
+        } else {
         clientData {
             clientData()
             gameDirectory = new File(runRoot, "clientData-${wt}")
@@ -180,6 +194,8 @@ neoForge {
 
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', generatedResources.absolutePath, '--existing', sharedResources.absolutePath
+        }
+
         }
 
         // applies to all the run configs above
@@ -226,6 +242,12 @@ sourceSets.main.resources {
 def generatedResourcePath = generatedResources.absolutePath + File.separator
 def authoredResources = [
         'data/florafauna/loot_table/blocks/resonant_bloom.json',
+        'assets/florafauna/blockstates/cocoon_chamber.json',
+        'assets/florafauna/blockstates/husk.json',
+        'assets/florafauna/models/block/cocoon_chamber.json',
+        'assets/florafauna/models/block/husk.json',
+        'assets/florafauna/items/cocoon_chamber.json',
+        'assets/florafauna/items/husk.json',
         'assets/florafauna/items/symbiotic_pollen.json',
         'assets/florafauna/models/item/symbiotic_pollen.json'
 ] as Set
@@ -291,6 +313,7 @@ tasks.register('assembleDevMods', Sync) {
 // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
+            legacy_loader          : minecraft_version == '1.21.1' ? 'modLoader="javafml"\nloaderVersion="[4,)"' : '',
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
@@ -333,7 +356,7 @@ tasks.withType(JavaCompile).configureEach {
 
 // runData generates all data (client + server) in a single pass
 // This avoids the issue where separate runs clean up each other's files
-tasks.register('runData') {
+if (minecraft_version != '1.21.1') tasks.register('runData') {
     dependsOn 'runClientData'
     group = 'neoforge'
     description = 'Runs all data generation (models, recipes, tags, loot tables)'
@@ -369,7 +392,7 @@ tasks.register('copyDevOptions') {
 // This auto-loads the dev world with Superflat Tunneler's Dream preset
 // Delete run/client-*/saves/dev to reset to template defaults
 tasks.register('copyDevWorld', Copy) {
-    def templateDir = rootProject.file('dev/world-template/dev')
+    def templateDir = devTemplate
     def targetDir = new File(clientDir, 'saves/dev')
 
     from templateDir

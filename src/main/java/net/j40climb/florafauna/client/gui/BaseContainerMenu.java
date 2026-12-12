@@ -50,6 +50,9 @@ public abstract class BaseContainerMenu extends AbstractContainerMenu {
      * Call this in your constructor after setting up custom slots.
      */
     protected void addPlayerInventory(Inventory playerInventory) {
+        //? if >=26.4 {
+        /*addInventoryExtendedSlots(playerInventory, INVENTORY_X, INVENTORY_Y);
+        *///?} else {
         for (int row = 0; row < PLAYER_INVENTORY_ROW_COUNT; row++) {
             for (int col = 0; col < PLAYER_INVENTORY_COLUMN_COUNT; col++) {
                 int slotIndex = col + row * PLAYER_INVENTORY_COLUMN_COUNT + HOTBAR_SLOT_COUNT;
@@ -58,6 +61,7 @@ public abstract class BaseContainerMenu extends AbstractContainerMenu {
                 addSlot(new Slot(playerInventory, slotIndex, x, y));
             }
         }
+        //?}
     }
 
     /**
@@ -65,9 +69,13 @@ public abstract class BaseContainerMenu extends AbstractContainerMenu {
      * Call this in your constructor after setting up custom slots.
      */
     protected void addPlayerHotbar(Inventory playerInventory) {
+        //? if >=26.4 {
+        /*addInventoryHotbarSlots(playerInventory, INVENTORY_X, HOTBAR_Y);
+        *///?} else {
         for (int col = 0; col < HOTBAR_SLOT_COUNT; col++) {
             int x = INVENTORY_X + col * SLOT_SIZE;
             addSlot(new Slot(playerInventory, col, x, HOTBAR_Y));
         }
+        //?}
     }
 }

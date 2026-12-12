@@ -50,15 +50,30 @@ public class ContainmentChamberBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
+//? if >1.21.1 {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                Player player, InteractionHand hand, BlockHitResult hitResult) {
+//?} else {
+/*    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
+        return net.j40climb.florafauna.compat.BlockInteraction.convert(useWithItem(stack, state, level, pos, player, hand, hitResult));
+    }
+
+    private InteractionResult useWithItem(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
+*///?}
         if (!level.isClientSide()) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof ContainmentChamberBlockEntity chamber) {
                 if (player instanceof ServerPlayer serverPlayer) {
                     //? if neoforge {
+                    //? if >=26.4 {
+                    /*serverPlayer.openMenu(chamber);
+                    *///?} else {
                     serverPlayer.openMenu(new SimpleMenuProvider(chamber, Component.translatable("block.florafauna.containment_chamber")), pos);
+                    //?}
                     //?} else {
                     /*serverPlayer.openMenu(new net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<net.minecraft.core.BlockPos>() {
                         public net.minecraft.core.BlockPos getScreenOpeningData(ServerPlayer player) { return pos; }
@@ -71,4 +86,11 @@ public class ContainmentChamberBlock extends BaseEntityBlock {
         }
         return InteractionResult.SUCCESS;
     }
+    //? if <=1.21.1 {
+    /*@Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof ContainmentChamberBlockEntity chamber) chamber.drops();
+        super.onRemove(state, level, pos, next, moving);
+    }
+    *///?}
 }

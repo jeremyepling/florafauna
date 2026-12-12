@@ -144,9 +144,20 @@ public class MobOutputBlock extends BaseEntityBlock implements BonemealableBlock
 
     // ==================== INTERACTION ====================
 
+//? if >1.21.1 {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hitResult) {
+//?} else {
+/*    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hitResult) {
+        return net.j40climb.florafauna.compat.BlockInteraction.convert(useWithItem(stack, state, level, pos, player, hand, hitResult));
+    }
+
+    private InteractionResult useWithItem(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hitResult) {
+*///?}
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
@@ -198,8 +209,18 @@ public class MobOutputBlock extends BaseEntityBlock implements BonemealableBlock
     }
 
     @Override
+    //? if >1.21.1 {
     protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
+    //?} else {
+    /*protected void onExplosionHit(BlockState state, Level world, BlockPos pos, Explosion explosion,
+    *///?}
                                   BiConsumer<ItemStack, BlockPos> drops) {
+        //? if <=1.21.1 {
+        /*if (!(world instanceof ServerLevel level)) {
+            super.onExplosionHit(state, world, pos, explosion, drops);
+            return;
+        }
+        *///?}
         // Vanilla gathers loot before removing the block. Keep both when a release fails.
         if (explosion.getBlockInteraction() != Explosion.BlockInteraction.TRIGGER_BLOCK
                 && level.getBlockEntity(pos) instanceof MobOutputBlockEntity transport
@@ -212,9 +233,17 @@ public class MobOutputBlock extends BaseEntityBlock implements BonemealableBlock
     //? if neoforge {
     @Override
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+                                       //? if >1.21.1 {
                                        ItemStack tool, boolean willHarvest, FluidState fluid) {
+                                       //?} else {
+                                       /*boolean willHarvest, FluidState fluid) {
+                                       *///?}
         if (!MobTransportRemoval.beforePlayerBreak(level,pos,player)) return false;
+        //? if >1.21.1 {
         return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
+        //?} else {
+        /*return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        *///?}
     }
     //?}
 }

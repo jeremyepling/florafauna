@@ -1,20 +1,38 @@
 # FloraFauna
 
-A Fabric and NeoForge mod for Minecraft 26.1 and 26.3. Players can bond with a symbiote, recover gear from a husk, grow a living storage network and transport bonded mobs. Hammer mining and Frenchie companions are available as separate mods.
+**Find a strange bloom. Bond with what lives inside it. Grow a base around your new abilities.** FloraFauna adds a survival progression built around a living symbiote, recoverable gear, and organic automation.
 
-Coding agents share the repository's worktree, implementation and testing instructions. If you start a coordinator in the parent workspace, point its workspace instructions to `florafauna/AGENTS.md`. [Shared agent guide](AGENTS.md)
+- **Earn powers by playing.** Your symbiote adapts as you explore. Sprint, jump across biomes, and survive falls to unlock bursts of speed, higher jumps, a dash, and fall protection.
+- **Get your gear back after death.** Follow the locator to your Restoration Husk to recover your inventory and reactivate your bond.
+- **Grow a storage network.** Route dropped items into linked storage and mine into living pods that can feed hoppers.
+- **Move mobs through your base.** Send bonded animals between paired stations and use selective barriers to keep the right mobs in each pen.
+
+## Start your first bond
+
+Find a Resonant Bloom in a plains or forest biome. Break it, eat one pollen, and use the other with an oak plank and white wool to craft a Cocoon Chamber. Choose **Bind** at the chamber. [Symbiote progression guide](src/main/java/net/j40climb/florafauna/common/symbiote/README.md)
+
+**Minecraft Java 1.21.1, 26.1, 26.1.2, 26.3 and 26.4** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
 
 ## Development Setup
 
+Read the [FloraFauna agent guide](AGENTS.md) in the active checkout. It covers registry ownership, cross-loader source layout, and the development and test workflow. For shared skill installation, see the [Minecraft workspace setup](https://github.com/jeremyepling/minecraft-workspace/blob/main/README.md).
+
+### Agent skills for FloraFauna
+
+- Use [minecraft-content-registration](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-content-registration/SKILL.md) to add or diagnose a block, item, or entity, including generated and authored resources on both loaders.
+- Use [minecraft-item-custody](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-item-custody/SKILL.md) for ownership, stack data, and recovery rules such as the husk inventory recovery path.
+- Use [minecraft-mod-compatibility](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-mod-compatibility/SKILL.md) for Hammer or Frenchies integration and [minecraft-mod-playtest](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-mod-playtest/SKILL.md) to verify gameplay. Use [minecraft-scenario-authoring](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-scenario-authoring/SKILL.md) when the regression needs a repeatable fixture.
+- Use [minecraft-version-parity](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-version-parity/SKILL.md) to compare or port target behavior and [minecraft-release-maintenance](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-release-maintenance/SKILL.md) for release checks and version coverage.
+
 ### Prerequisites
 
-- Java 25
+- Java 25 for the build and 26.x, plus a Java 21 toolchain for 1.21.1
 - Git
 - PowerShell 7 for the Windows worktree and playtest scripts
 
 ### Build & Run
 
-Maintain Minecraft 26.1 and 26.3 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all four targets before merging. Stonecutter defaults to editing 26.1 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. All targets use Java 25; Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
+Maintain Minecraft 1.21.1, 26.1, 26.1.2, 26.3 and 26.4 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all targets before merging. Stonecutter defaults to editing 26.1 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. The 1.21.1 targets use Java 21 and the 26.x targets use Java 25. Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
 
 To build one JAR, generate that target's data first, then package it in a second invocation.
 
@@ -23,10 +41,10 @@ To build one JAR, generate that target's data first, then package it in a second
 .\gradlew.bat :26.1-neoforge:build
 ```
 
-The result is `versions/26.1-neoforge/build/libs/florafauna-26.1-neoforge-<mod version>.jar`. Substitute `26.3-neoforge`, `26.1-fabric` or `26.3-fabric` for the other JARs. Install the matching loader and, for Fabric, Fabric API. Fabric builds generate and consume shared data from the matching NeoForge target automatically. Each subproject owns its compiled classes, launch files and JARs. To run the full headless checks for all targets from a clean checkout, use PowerShell 7.
+The result is `versions/26.1-neoforge/build/libs/florafauna-26.1-neoforge-<mod version>.jar`. Substitute the Minecraft version and loader for the other JARs, such as `26.1.2-fabric`. Install the matching loader and, for Fabric, Fabric API. Fabric builds generate and consume shared data from the matching NeoForge target automatically. Each subproject owns its compiled classes, launch files and JARs. To run the full headless checks for all targets from a clean checkout, use PowerShell 7.
 
 ```powershell
-foreach ($target in '26.1-neoforge', '26.3-neoforge', '26.1-fabric', '26.3-fabric') {
+foreach ($target in (Get-ChildItem versions -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'gradle.properties') }).Name) {
     .\gradlew.bat ":${target}:runData"
     if ($LASTEXITCODE) { throw "Datagen failed for $target" }
     .\gradlew.bat ":${target}:build" ":${target}:runGameTestServer"
@@ -34,7 +52,7 @@ foreach ($target in '26.1-neoforge', '26.3-neoforge', '26.1-fabric', '26.3-fabri
 }
 ```
 
-For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-fabric:runGameTestServer` to check the saved barrier pen on Fabric. Ready PRs and release builds run the full headless checks and upload one JAR per Minecraft version and loader. Draft PRs run `check` on all four targets.
+For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-fabric:runGameTestServer` to check the saved barrier pen on Fabric. Ready PRs and release builds run the full headless checks and upload one JAR per Minecraft version and loader. Draft PRs run `check` on each target.
 
 ### Play with the Hammer and Frenchies
 

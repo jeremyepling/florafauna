@@ -3,7 +3,9 @@ package net.j40climb.florafauna.client.gui;
 import net.j40climb.florafauna.FloraFauna;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+//? if >1.21.1 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -73,11 +75,23 @@ public abstract class BaseContainerScreen<T extends AbstractContainerMenu> exten
         this.guiTexture = guiTexture;
     }
 
+//? if >1.21.1 {
     @Override
+    //? if >=26.4 {
+    /*public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+    *///?} else {
     public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+    //?}
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, guiTexture, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
+//?} else {
+/*    @Override
+    protected void renderBg(GuiGraphicsExtractor gui, float partialTick, int mouseX, int mouseY) {
+        gui.blit(guiTexture, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+    }
+*///?}
 
     /**
      * Gets the X position for content relative to the GUI.

@@ -9,15 +9,23 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+//? if <26.4 {
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+//?} else {
+/*import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberMenu;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.Registry;
+*///?}
+//? if >1.21.1 {
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+//?}
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.j40climb.florafauna.client.KeyInputEvents;
 import net.j40climb.florafauna.common.block.cocoonchamber.CocoonChamberScreen;
 import net.j40climb.florafauna.common.block.cocoonchamber.networking.OpenCocoonScreenPayload;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberScreen;
-import net.j40climb.florafauna.common.block.husk.HuskParticleHandler;
 import net.j40climb.florafauna.common.block.iteminput.ItemInputAnimationTracker;
 import net.j40climb.florafauna.common.block.iteminput.rootiteminput.networking.ItemInputAnimationPayload;
 import net.j40climb.florafauna.common.block.mininganchor.networking.AnchorFillStatePayload;
@@ -38,8 +46,12 @@ import java.util.function.Supplier;
 
 /** Client-only Fabric registrations; shared input and screens use this bridge on both loaders. */
 public final class ClientSetup implements ClientModInitializer {
+//? if >1.21.1 {
     public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath("florafauna", "key-category"));
+//?} else {
+/*    public static final String KEY_CATEGORY = "key.category.florafauna.key-category";
+*///?}
     public static final Supplier<KeyMapping> DASH_KEY = Suppliers.memoize(() -> new KeyMapping(
             "key.florafauna.dash", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_4, KEY_CATEGORY));
     public static final Supplier<KeyMapping> MOB_BARRIER_CONFIG_KEY = Suppliers.memoize(() -> new KeyMapping(
@@ -57,6 +69,7 @@ public final class ClientSetup implements ClientModInitializer {
         }
     }
 
+//? if >1.21.1 {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void registerSlimeLayer(LivingEntityRenderLayerRegistrationCallback.RegistrationHelper layers,
                                           SlimeRenderer renderer, net.minecraft.client.model.geom.EntityModelSet models) {
@@ -64,6 +77,7 @@ public final class ClientSetup implements ClientModInitializer {
         // Fabric's helper requires an exact model-state match, narrower than vanilla RenderLayer's bound.
         layers.register((net.minecraft.client.renderer.entity.layers.RenderLayer) new SlimeSplitLayer(renderer, models));
     }
+//?}
 
     @Override
     public void onInitializeClient() {
@@ -74,12 +88,23 @@ public final class ClientSetup implements ClientModInitializer {
         KeyMappingHelper.registerKeyMapping(NOCLIP_KEY.get());
         ModelLayerRegistry.registerModelLayer(GeckoModel.GECKO, GeckoModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(LizardModel.LIZARD, LizardModel::createBodyLayer);
+        //? if >=26.4 {
+        /*EntityRendererProvider<GeckoEntity> gecko = GeckoRenderer::new;
+        EntityRendererProvider<LizardEntity> lizard = LizardRenderer::new;
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, FloraFaunaRegistry.GECKO_KEY.identifier(), gecko);
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, FloraFaunaRegistry.LIZARD_KEY.identifier(), lizard);
+        MenuScreens.ScreenConstructor<ContainmentChamberMenu, ContainmentChamberScreen> chamber = ContainmentChamberScreen::new;
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, FloraFaunaRegistry.CONTAINMENT_CHAMBER_MENU_ID, chamber);
+        *///?} else {
         EntityRendererRegistry.register(FloraFaunaRegistry.GECKO.get(), GeckoRenderer::new);
         EntityRendererRegistry.register(FloraFaunaRegistry.LIZARD.get(), LizardRenderer::new);
         MenuScreens.register(FloraFaunaRegistry.CONTAINMENT_CHAMBER_MENU.get(), ContainmentChamberScreen::new);
+        //?}
+//? if >1.21.1 {
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> {
             if (renderer instanceof SlimeRenderer slime) registerSlimeLayer(layers, slime, context.getModelSet());
         });
+//?}
         ClientPlayNetworking.registerGlobalReceiver(OpenCocoonScreenPayload.TYPE, (payload, context) ->
                 Minecraft.getInstance().setScreen(new CocoonChamberScreen(payload.chamberPos())));
         ClientPlayNetworking.registerGlobalReceiver(ItemInputAnimationPayload.TYPE, (payload, context) ->
@@ -91,10 +116,7 @@ public final class ClientSetup implements ClientModInitializer {
                 AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, data.withLastAnnouncedFillState(payload.fillState()));
             }
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            KeyInputEvents.onClientTick();
-            if (client.player != null) HuskParticleHandler.tick(client.player);
-        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> KeyInputEvents.onClientTick());
         ClientTickEvents.END_LEVEL_TICK.register(level -> ItemInputAnimationTracker.tick());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             NoClipClientState.setEnabled(false);

@@ -73,9 +73,20 @@ public class ItemInputBlock extends BaseEntityBlock {
 
     private static final int PAIRING_SEARCH_RADIUS = 16;
 
+//? if >1.21.1 {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hitResult) {
+//?} else {
+/*    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hitResult) {
+        return net.j40climb.florafauna.compat.BlockInteraction.convert(useWithItem(stack, state, level, pos, player, hand, hitResult));
+    }
+
+    private InteractionResult useWithItem(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hitResult) {
+*///?}
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }

@@ -1,3 +1,4 @@
+//? if >1.21.1 {
 package net.j40climb.florafauna.common.block.mobbarrier;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -106,3 +107,4 @@ public final class FabricMobBarrierOutlines {
     }
     //?}
 }
+//?}

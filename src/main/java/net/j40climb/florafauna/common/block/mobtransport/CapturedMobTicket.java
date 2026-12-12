@@ -3,6 +3,7 @@ package net.j40climb.florafauna.common.block.mobtransport;
 import com.mojang.serialization.Codec;
 import net.j40climb.florafauna.common.mobsymbiote.MobSymbioteHelper;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.j40climb.florafauna.common.util.EntityPersistence;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -10,13 +11,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -110,12 +108,7 @@ public record CapturedMobTicket(
         if (entity == null) return false;
 
         // Load entity data from NBT
-        ValueInput input = TagValueInput.create(
-                ProblemReporter.DISCARDING,
-                serverLevel.registryAccess(),
-                entityNbt
-        );
-        entity.load(input);
+        EntityPersistence.load(entity, entityNbt);
 
         // Spawn slightly above the block
         entity.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
