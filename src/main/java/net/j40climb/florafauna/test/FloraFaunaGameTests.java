@@ -154,7 +154,7 @@ public class FloraFaunaGameTests {
         tests.test("symbiote_passive_survival_progression", SymbiotePassiveGameTests::survivalProgression);
         tests.test("symbiote_passive_speed_save_compatibility", SymbiotePassiveGameTests::speedSaveCompatibility);
         tests.test("resonant_bloom_natural_discovery", ResonantBloomGameTests::naturalDiscovery);
-        tests.test("resonant_bloom_drops_pollen", ResonantBloomGameTests::dropsPollen);
+        tests.structure("resonant_bloom_drops_pollen", SMALL_TEST_ROOM, 100, ResonantBloomGameTests::dropsPollen);
 
         // Register item input system tests
         registerItemBufferTests(tests);
