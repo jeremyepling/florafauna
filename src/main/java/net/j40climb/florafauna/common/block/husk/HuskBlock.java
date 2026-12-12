@@ -31,10 +31,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 //?}
 //? if neoforge {
 //? if <26.1.2 {
-import net.neoforged.neoforge.event.level.BlockEvent;
-//?} else {
-/*import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
-*///?}
+/*import net.neoforged.neoforge.event.level.BlockEvent;
+*///?} else {
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+//?}
 //?}
 import org.jetbrains.annotations.Nullable;
 
@@ -141,7 +141,7 @@ public class HuskBlock extends BaseEntityBlock {
 
     //? if neoforge {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onBreak(BlockEvent.BreakEvent event) {
+    public static void onBreak(BreakBlockEvent event) {
         if (event.getState().getBlock() instanceof HuskBlock
                 && event.getLevel().getBlockEntity(event.getPos()) instanceof HuskBlockEntity husk
                 && !husk.isOwner(event.getPlayer())) {

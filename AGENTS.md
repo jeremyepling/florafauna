@@ -2,7 +2,7 @@
 
 When this checkout is part of Jeremy's local Minecraft workspace, also read `C:\code\minecraft\AGENTS.md` for shared worktree, testing and publishing rules.
 
-Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1, 26.1.2, 26.3 and 26.4 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#play-with-the-hammer-and-frenchies)
+Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1.2, 26.3 and 26.4 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1.2 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#play-with-the-hammer-and-frenchies)
 
 ## Coordinate work across agents
 
@@ -35,15 +35,15 @@ Use PowerShell 7 and the checkout's Gradle wrapper on Windows. During iteration,
 | --- | --- |
 | Documentation or instructions | Inspect the diff and validate any changed commands. |
 | Java configuration, codecs, cycling or other pure logic | Run the relevant JUnit class or method in the repository that owns the feature. |
-| Server gameplay, loot, placement or permissions | Run one headless GameTest by ID, e.g. `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-neoforge:runGameTestServer`. Use a namespaced wildcard for related cases such as `florafauna:mob_barrier_*`. Check the log for the expected test names and count. |
+| Server gameplay, loot, placement or permissions | Run one headless GameTest by ID, e.g. `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1.2-neoforge:runGameTestServer`. Use a namespaced wildcard for related cases such as `florafauna:mob_barrier_*`. Check the log for the expected test names and count. |
 | Input, rendering, walking or a save/rejoin interaction | When the behavior needs a real client, run the affected scenario, e.g. `.\scripts\test_dev_world.ps1 -Scenario barrier`. Each scenario manages its own launch phases. |
-| Generated data or assets | Run `.\gradlew.bat :26.1-neoforge:runData` on a fresh checkout or after changing generation inputs, then inspect the affected files and exercise the consuming feature. |
+| Generated data or assets | Run `.\gradlew.bat :26.1.2-neoforge:runData` on a fresh checkout or after changing generation inputs, then inspect the affected files and exercise the consuming feature. |
 
 For a change spanning repositories, use `-PdevMods=all` with the chosen target's `runGameTestServer` task. Exercise the saved world and player through `.\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all`. See the [local checkout and version setup](README.md#play-with-the-hammer-and-frenchies).
 
 At the end of a substantial or cross-feature change, the coordinator runs the [headless checks for all targets](README.md#build--run) on the combined revision, or uses the equivalent CI result. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
 
-GitHub Actions generates data and packages all ten targets on pushes and pull requests. Ready-for-review PRs, pushes and manual Build workflow runs also exercise the headless suite and client startup. Keep an active iteration in a draft PR if it needs only packaging and unit checks.
+GitHub Actions generates data and packages all eight targets on pushes and pull requests. Ready-for-review PRs, pushes and manual Build workflow runs also exercise the headless suite and client startup. Keep an active iteration in a draft PR if it needs only packaging and unit checks.
 
 - Register headless gameplay checks in `test/FloraFaunaGameTests.java`. For player input, screens, persistence across restarts or rendering, use the applicable [client playtest](README.md#automated-client-playtests). The scenarios live in `src/playtest/java/`. Run them against a closed dev save; the runner creates its own copies and writes logs and screenshots under `versions/<target>/.tmp/world-playtests/`.
 - Use IntelliJ IDEA for interactive Run/Debug. Open the individual checkout as a Gradle project with JDK 25 and sync it. When the IntelliJ integration is available, select the matching open project and use its named `Client` or `GameTestServer` configuration. For unattended checks use that checkout's wrapper. Keep the developer's other open projects available.

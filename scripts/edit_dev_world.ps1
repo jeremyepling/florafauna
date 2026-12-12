@@ -6,7 +6,7 @@ if ($LASTEXITCODE -ne 0) { throw "Not in a git repo." }
 
 $branch = git rev-parse --abbrev-ref HEAD
 $wtName = Split-Path $repoRoot -Leaf
-$runDir = Join-Path $repoRoot "run\client-$wtName-core"
+$runDir = Join-Path $repoRoot "versions\26.1.2-neoforge\run\client-$wtName-core"
 $savesDir = Join-Path $runDir "saves"
 $devWorld = Join-Path $savesDir "dev"
 
@@ -35,7 +35,7 @@ if ((Test-Path $templateOptions) -and (-not (Test-Path (Join-Path $runDir "optio
 
 Write-Host ""
 Write-Host "Running data generation..."
-./gradlew :26.1-neoforge:runData --stacktrace
+./gradlew :26.1.2-neoforge:runData --stacktrace
 if ($LASTEXITCODE -ne 0) {
     Write-Warning "Data generation failed, but launching client anyway..."
 }
@@ -44,7 +44,7 @@ Write-Host ""
 Write-Host "Launching client..."
 Write-Host ""
 
-./gradlew :26.1-neoforge:runClient
+./gradlew :26.1.2-neoforge:runClient
 
 Write-Host ""
 Write-Host "Done editing? Run: .\scripts\save_dev_world.ps1"

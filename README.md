@@ -11,7 +11,7 @@
 
 Look for one of five Resonant Blooms within 100 blocks of world spawn in a new Overworld. These starter flowers appear only once. You can also find wild blooms in plains and forests. Break it, eat one pollen, and use the other with an oak plank and white wool to craft a Cocoon Chamber. Choose **Bind** at the chamber. [Symbiote progression guide](src/main/java/net/j40climb/florafauna/common/symbiote/README.md)
 
-**Minecraft Java 1.21.1, 26.1, 26.1.2, 26.3 and 26.4** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
+**Minecraft Java 1.21.1, 26.1.2, 26.3 and 26.4** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API. Add [Hammer](https://github.com/jeremyepling/hammer) for mining and [Frenchies](https://github.com/jeremyepling/frenchies) for dog companions.
 
 ## Development Setup
 
@@ -32,16 +32,16 @@ Read the [FloraFauna agent guide](AGENTS.md) in the active checkout. It covers r
 
 ### Build & Run
 
-Maintain Minecraft 1.21.1, 26.1, 26.1.2, 26.3 and 26.4 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all targets before merging. Stonecutter defaults to editing 26.1 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. The 1.21.1 targets use Java 21 and the 26.x targets use Java 25. Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
+Maintain Minecraft 1.21.1, 26.1.2, 26.3 and 26.4 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all targets before merging. Stonecutter defaults to editing 26.1.2 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. The 1.21.1 targets use Java 21 and the 26.x targets use Java 25. Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
 
 To build one JAR, generate that target's data first, then package it in a second invocation.
 
 ```powershell
-.\gradlew.bat :26.1-neoforge:runData
-.\gradlew.bat :26.1-neoforge:build
+.\gradlew.bat :26.1.2-neoforge:runData
+.\gradlew.bat :26.1.2-neoforge:build
 ```
 
-JARs use `<mod-id>-<minecraft-version>-<loader>-<mod-version>.jar`. For example, FloraFauna 0.0.2 for Minecraft 26.1 NeoForge builds to `versions/26.1-neoforge/build/libs/florafauna-26.1-neoforge-0.0.2.jar`. The root `gradle.properties` sets `mod_version` for all targets, independently of the Minecraft and loader versions. Install the matching loader and, for Fabric, Fabric API. Fabric builds generate and consume shared data from the matching NeoForge target automatically. Each subproject owns its compiled classes, launch files and JARs. To run the full headless checks for all targets from a clean checkout, use PowerShell 7.
+JARs use `<mod-id>-<minecraft-version>-<loader>-<mod-version>.jar`. For example, FloraFauna 0.0.2 for Minecraft 26.1.2 NeoForge builds to `versions/26.1.2-neoforge/build/libs/florafauna-26.1.2-neoforge-0.0.2.jar`. The root `gradle.properties` sets `mod_version` for all targets, independently of the Minecraft and loader versions. Install the matching loader and, for Fabric, Fabric API. Fabric builds generate and consume shared data from the matching NeoForge target automatically. Each subproject owns its compiled classes, launch files and JARs. To run the full headless checks for all targets from a clean checkout, use PowerShell 7.
 
 ```powershell
 foreach ($target in (Get-ChildItem versions -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'gradle.properties') }).Name) {
@@ -52,7 +52,7 @@ foreach ($target in (Get-ChildItem versions -Directory | Where-Object { Test-Pat
 }
 ```
 
-For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1-fabric:runGameTestServer` to check the saved barrier pen on Fabric. GitHub Actions generates data, runs the Gradle build and uploads one JAR for each of the ten targets on pushes and pull requests. Pushes, ready-for-review pull requests and manual Build runs also run the headless GameTests and client startup checks.
+For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1.2-fabric:runGameTestServer` to check the saved barrier pen on Fabric. GitHub Actions generates data, runs the Gradle build and uploads one JAR for each of the eight targets on pushes and pull requests. Pushes, ready-for-review pull requests and manual Build runs also run the headless GameTests and client startup checks.
 
 ### Play with the Hammer and Frenchies
 
@@ -63,8 +63,8 @@ Use `florafauna/main`, `hammer/main` and `frenchies/main` in the grouped workspa
 Select `none` (the default), `hammer`, `frenchies` or `all` with `-PdevMods`. Gradle builds the selected local companions and adds their jars to the run. On a fresh checkout, generate the core data for each target you plan to use.
 
 ```powershell
-.\gradlew.bat :26.1-neoforge:runData
-.\gradlew.bat -PdevMods=hammer :26.1-neoforge:runClient
+.\gradlew.bat :26.1.2-neoforge:runData
+.\gradlew.bat -PdevMods=hammer :26.1.2-neoforge:runClient
 .\gradlew.bat :26.3-neoforge:runData
 .\gradlew.bat -PdevMods=all :26.3-neoforge:runClient
 .\gradlew.bat -PdevMods=all :26.3-neoforge:assembleDevMods
@@ -75,13 +75,13 @@ For feature worktrees or other locations, pass `-PhammerDir=../path-to-hammer` a
 
 **Installing the jars.** The collection task writes the core and selected companion jars to `versions/<target>/build/dev-mods/<minecraft-version>/`. The 26.3 example above writes to `versions/26.3-neoforge/build/dev-mods/26.3/`. Copy the chosen jars into the client and server `mods` directories for that Minecraft version.
 
-**Opening a bundled-mod save.** Back up the closed world, replace the old FloraFauna jar with the split core and install the matching companion jars for any Hammer or Frenchie content present in the save before its first load. The companions retain the original `florafauna:*` registry IDs. In a 26.1 migration test, the split mods loaded and saved the named Hammer with its original vein settings and charge, and the sitting Frenchie retained its UUID and owner.
+**Opening a bundled-mod save.** Back up the closed world, replace the old FloraFauna jar with the split core and install the matching companion jars for any Hammer or Frenchie content present in the save before its first load. The companions retain the original `florafauna:*` registry IDs. In a original migration test, the split mods loaded and saved the named Hammer with its original vein settings and charge, and the sitting Frenchie retained its UUID and owner.
 
 ### IntelliJ editing target
 
 Open the checkout as a Gradle project using JDK 25. To open a worker in a separate window, run `.\scripts\open_idea.ps1 -Path ..\florafauna-1`. In IntelliJ's Gradle tool window, run the root task **Set active project to 26.3-neoforge**, then reload the Gradle project. The shared `src` tree now exposes the 26.3 branches of Stonecutter conditionals. Use the selected subproject's `runClient` or `runGameTestServer` task. Run its `runData` before the first launch.
 
-Before committing, run the root task **Reset active project**, reload Gradle, and verify `stonecutter.gradle` selects `26.1-neoforge`. The same switch and reset tasks are available from the wrapper.
+Before committing, run the root task **Reset active project**, reload Gradle, and verify `stonecutter.gradle` selects `26.1.2-neoforge`. The same switch and reset tasks are available from the wrapper.
 
 ```powershell
 .\gradlew.bat 'Set active project to 26.3-neoforge'
@@ -92,7 +92,7 @@ Qualified build and test commands work from either editing target. Shared gamepl
 
 ### Dev World
 
-The client opens the save named `dev` under `run/client-<checkout>-<profile>/saves/` for 26.1 and `versions/26.3-neoforge/run/client-<checkout>-<profile>/saves/` for 26.3. Profiles are named `core`, `hammer`, `frenchies` and `frenchies-hammer`. The shared template lives in `dev/world-template/dev/` in the main checkout and is gitignored. The worktree creation helper seeds new slots from that template when present. On first launch, Gradle can also seed a missing save from a template present in the same checkout. To reuse a pre-split dev save, close the game and copy the world folder from the older `client-<checkout>/saves/` into the chosen profile’s `saves/` directory. Select the companions used by that world before opening the copy.
+The client opens the save named `dev` under `versions/26.1.2-neoforge/run/client-<checkout>-<profile>/saves/` for 26.1.2 and `versions/26.3-neoforge/run/client-<checkout>-<profile>/saves/` for 26.3. Profiles are named `core`, `hammer`, `frenchies` and `frenchies-hammer`. The shared template lives in `dev/world-template/dev/` in the main checkout and is gitignored. The worktree creation helper seeds new slots from that template when present. On first launch, Gradle can also seed a missing save from a template present in the same checkout. To reuse a pre-split dev save, close the game and copy the world folder from the older `client-<checkout>/saves/` into the chosen profile’s `saves/` directory. Select the companions used by that world before opening the copy.
 
 Joining the dev world applies these settings automatically.
 
@@ -139,7 +139,7 @@ Use the shared dev world for a walkthrough. The managed plots start at X 96, Z -
 | `tool_actions` | Compare fresh hammer use targets with the original strip of leaves, stripped logs, farmland and path. |
 | `iron_garden` | Bond an iron golem and watch it plant, convert and harvest poppies. Interrupt it and time its return to gardening. |
 
-For **one plot in its own world**, create a Creative superflat save with commands enabled, run `/ffplot build recovery` and then `/ffplot visit recovery`. Reopen that save directly with `.\gradlew.bat "-PdevSave=recovery-lab" :26.1-neoforge:runClient`, using its actual folder name under `run/client-<checkout>-<profile>/saves/`. You can also place the same structure at a chosen position with vanilla `/place template florafauna:plots/recovery ~ ~ ~` in a clear area. Use `/ffplot build` for plots you want to visit by name.
+For **one plot in its own world**, create a Creative superflat save with commands enabled, run `/ffplot build recovery` and then `/ffplot visit recovery`. Reopen that save directly with `.\gradlew.bat "-PdevSave=recovery-lab" :26.1.2-neoforge:runClient`, using its actual folder name under `versions/26.1.2-neoforge/run/client-<checkout>-<profile>/saves/`. You can also place the same structure at a chosen position with vanilla `/place template florafauna:plots/recovery ~ ~ ~` in a clear area. Use `/ffplot build` for plots you want to visit by name.
 
 Run `/ffplot build all` again to add newly registered plots. Existing installations keep your changes. In an older save, `/ffplot reset recovery` and `/ffplot reset frenchie` install their expanded books and restock their kits. Resetting a plot replaces its blocks and storage. Mobs, player inventories, bonds, time and gamerules belong to the world or player. Use an isolated save for tests that need fresh player state or change the time of day.
 
@@ -171,8 +171,8 @@ Close the source world, then run this from the checkout in PowerShell 7 with Jav
 ```powershell
 .\scripts\test_dev_world.ps1 -Target 26.3 -Scenario barrier
 .\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all -SourceWorld 'C:\path\to\a\closed\save'
-.\scripts\test_dev_world.ps1 -Scenario recovery -SourceWorld 'C:\path\to\a\closed\26.1\save'
-.\scripts\test_dev_world.ps1 -All  # Defaults to 26.1
+.\scripts\test_dev_world.ps1 -Scenario recovery -SourceWorld 'C:\path\to\a\closed\26.1.2\save'
+.\scripts\test_dev_world.ps1 -All  # Defaults to 26.1.2
 .\scripts\test_dev_world.ps1 -Target 26.3 -All
 .\scripts\test_dev_world.ps1 -Target 26.3 -Loader fabric -All -SourceWorld 'C:\path\to\a\closed\save'
 .\scripts\test_husk_multiplayer.ps1 -Target 26.3
@@ -181,7 +181,7 @@ Close the source world, then run this from the checkout in PowerShell 7 with Jav
 
 For an integrated headless run, use `.\gradlew.bat -PdevMods=all :26.3-neoforge:runGameTestServer`. The `companions` client scenario exercises both companions. To exercise a core scenario with one companion, use `-Scenario recovery -DevMods hammer`. The script accepts `-HammerDir` and `-FrenchiesDir` for other checkout locations.
 
-Each scenario launches a real Minecraft client in a fresh copy of the save. When 26.3 opens a 26.1 source world, the runner selects Minecraft’s **Create Backup and Load** option for the copy and continues through the 26.3 file upgrade. Let the test control the client until it exits.
+Each scenario launches a real Minecraft client in a fresh copy of the save. When 26.3 opens a 26.1.2 source world, the runner selects Minecraft’s **Create Backup and Load** option for the copy and continues through the 26.3 file upgrade. Let the test control the client until it exits.
 
 | Scenario | What the client and integrated server check |
 | --- | --- |

@@ -13,7 +13,7 @@ param(
     [string]$FrenchiesDir,
     [string]$SourceWorld,
     [switch]$Offline,
-    [ValidateSet('1.21.1', '26.1', '26.1.2', '26.3', '26.4')][string]$Target = '26.1',
+    [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4')][string]$Target = '26.1.2',
     [ValidateSet('neoforge', 'fabric')][string]$Loader = 'neoforge'
 )
 
@@ -34,10 +34,9 @@ $targetDir = Join-Path $checkout "versions/$project"
 $optionsTemplate = Join-Path $checkout 'dev/options-template.txt'
 if ($Target -eq '26.3') { $optionsTemplate = Join-Path $checkout "versions/$Target-neoforge/dev/options-template.txt" }
 if (!$SourceWorld) {
-    $saveRoot = if ($Target -eq '26.1') { $checkout } else { $targetDir }
     $profile = switch ($DevMods) { 'all' { 'frenchies-hammer' } 'hammer' { 'hammer' } 'frenchies' { 'frenchies' } default { 'core' } }
     $SourceWorld = if ($Loader -eq 'fabric') { Join-Path $targetDir 'run/client/saves/dev' }
-        else { Join-Path $saveRoot "run/client-$(Split-Path $checkout -Leaf)-$profile/saves/dev" }
+        else { Join-Path $targetDir "run/client-$(Split-Path $checkout -Leaf)-$profile/saves/dev" }
     if (!(Test-Path -LiteralPath $SourceWorld)) {
         throw "Create a dev world in the $profile profile or pass -SourceWorld with a closed save."
     }

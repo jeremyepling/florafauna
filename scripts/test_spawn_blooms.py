@@ -13,7 +13,7 @@ import uuid
 
 TARGETS = tuple(
     f"{version}-{loader}"
-    for version in ("1.21.1", "26.1", "26.1.2", "26.3", "26.4")
+    for version in ("1.21.1", "26.1.2", "26.3", "26.4")
     for loader in ("neoforge", "fabric")
 )
 

@@ -9,4 +9,4 @@ Craft one Mob Symbiote from a red mushroom, a brown mushroom and wheat seeds in 
 
 The spider can spin again one minute after making a line. Leaving the old line in place keeps that gap occupied. Removing a post or breaking the line without shearing clears the loose silk. Spinning respects the mob griefing setting and only uses air blocks. Cave spiders and unbonded spiders keep their usual behavior.
 
-The headless tests cover shearing a hanging spider, harvesting an abandoned line with a powered dispenser, and protecting existing blocks and wild spiders. Run the `spider` client scenario on a copy of a 26.1 save to check bonding, rendering and harvesting.
+The headless tests cover shearing a hanging spider, harvesting an abandoned line with a powered dispenser, and protecting existing blocks and wild spiders. Run the `spider` client scenario on a copy of a 26.1.2 save to check bonding, rendering and harvesting.

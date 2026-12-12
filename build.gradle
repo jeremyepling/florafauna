@@ -30,7 +30,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(minecraft_version == '1.
 // Worktree-specific run directory suffix for multi-agent parallel development
 def wt = rootProject.projectDir.name
 // Keep each target and mod selection in a separate game directory.
-def runRoot = project.name == '26.1-neoforge' ? rootProject.file('run') : file('run')
+def runRoot = file('run')
 def companionNames = ['hammer', 'frenchies'].findAll { companion ->
     gradle.ext.devCompanionTargets.contains(project.name) &&
             gradle.includedBuilds.any { it.name == "dev-${companion}" || it.name == "dev-${companion}-${minecraft_version}" }

@@ -25,7 +25,7 @@ foreach ($wt in $worktrees) {
     if ($wt -eq $repoRoot) { continue }
 
     $wtName = Split-Path $wt -Leaf
-    $runDir = Join-Path $wt "run\client-$wtName-core"
+    $runDir = Join-Path $wt "versions\26.1.2-neoforge\run\client-$wtName-core"
     $wtSaves = Join-Path $runDir "saves"
     $wtDev = Join-Path $wtSaves "dev"
     $wtOptions = Join-Path $runDir "options.txt"

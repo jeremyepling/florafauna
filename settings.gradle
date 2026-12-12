@@ -23,7 +23,7 @@ stonecutter {
                     def target = version(it.name, it.name.take(it.name.lastIndexOf('-')))
                     if (it.name.endsWith('-fabric')) target.buildscript('fabric.gradle')
                 }
-        vcsVersion = '26.1-neoforge'
+        vcsVersion = '26.1.2-neoforge'
     }
 }
 
@@ -62,7 +62,7 @@ targets.each { target ->
                              companion, "florafauna-${companion}"]
         def candidates = []
         if (modHome.name == 'florafauna') {
-            def versionDir = mcVersion == '26.1' ? 'main' : mcVersion
+            def versionDir = mcVersion == '26.1.2' ? 'main' : mcVersion
             def main = new File(modHome.parentFile, "${companion}/main")
             if (new File(main, "versions/${target}/gradle.properties").isFile()) candidates << main
             candidates << new File(modHome.parentFile, "${companion}/${versionDir}")
