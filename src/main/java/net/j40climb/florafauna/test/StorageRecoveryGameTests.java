@@ -783,8 +783,17 @@ final class StorageRecoveryGameTests {
             // An accepted movement packet can still report grounded just before takeoff.
             player.setOnGroundWithMovement(true, false, Vec3.ZERO);
             player.doCheckFallDamage(0, 0, 0, true);
-            player.setOnGroundWithMovement(false, false, new Vec3(0, 1, 0));
+            var takeoff = new Vec3(0, 1, 0);
+            //? if >1.21.1 {
+            player.setOnGroundWithMovement(false, false, takeoff);
+            //?} else {
+            /*player.setOnGroundWithMovement(false, takeoff);
+            *///?}
+            //? if >=26.4 {
+            /*player.updateFallDistanceAndCheckFallDamageForClientControlledEntity(takeoff, false);
+            *///?} else {
             player.doCheckFallDamage(0, 1, 0, false);
+            //?}
             hardLanding(h, player, landing, false, "grounded sample before takeoff");
             hardLanding(h, player, landing, true, "second landing after delayed takeoff");
 
