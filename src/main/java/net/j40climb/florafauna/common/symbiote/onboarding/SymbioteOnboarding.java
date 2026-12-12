@@ -219,14 +219,17 @@ public final class SymbioteOnboarding {
 
         if (player.tickCount % 10 == 0 || !player.isSprinting()) flushSprintProgress(player);
         if (player.tickCount % 80 != 0
-                || !net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA).symbioteState().isBonded()
+                || !net.j40climb.florafauna.platform.AttachmentAccess.get(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA).symbioteState().areAbilitiesActive()
                 || !(player.level() instanceof ServerLevel level)) {
             return;
         }
         BlockPos center = player.blockPosition();
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-9, -3, -9), center.offset(9, 3, 9))) {
-            if (level.getBlockState(pos).is(FloraFaunaRegistry.RESONANT_BLOOM.get())) {
-                level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
+            if (level.hasChunkAt(pos) && level.getBlockState(pos).is(FloraFaunaRegistry.RESONANT_BLOOM.get())) {
+                level.sendParticles(player, ParticleTypes.SPORE_BLOSSOM_AIR, false,
+                        //? if >1.21.1 {
+                        false,
+                        //?}
                         pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5,
                         5, 0.25, 0.3, 0.25, 0.01);
                 break;

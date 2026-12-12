@@ -4,7 +4,7 @@ Invisible barrier block that selectively blocks configured entities while allowi
 
 ## Overview
 
-The Mob Barrier is an invisible, unbreakable block that creates solid collision only for specified entity types. Players and unconfigured entities pass through freely. Useful for mob farms, animal pens, and area protection.
+The Mob Barrier is an invisible block that creates solid collision only for specified entity types. Players and unconfigured entities pass through freely. Useful for mob farms, animal pens, and area protection.
 
 ## Features
 
@@ -12,7 +12,7 @@ The Mob Barrier is an invisible, unbreakable block that creates solid collision 
 - Solid collision only for configured entities
 - All other entities pass through freely
 - Blocks pathfinding for configured entities
-- Unbreakable in survival mode
+- Sneak while mining with a pickaxe in Survival to recover one barrier with its filter intact.
 - Config stored on item (portable presets)
 
 ## Entity Matching
@@ -62,7 +62,7 @@ The config screen allows adding/removing blocked entities:
 | Property | Value |
 |----------|-------|
 | Render shape | Invisible |
-| Hardness | Unbreakable (survival) |
+| Hardness | 1.5 (sneak with a pickaxe) |
 | Collision | Selective (configured entities only) |
 | Pathfinding | Blocked for configured entities |
 | Interaction | Pass-through (can interact with blocks behind) |

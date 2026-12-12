@@ -181,6 +181,7 @@ public class FloraFaunaBlockTagsProvider extends BlockTagsProvider {
                 .add(FloraFaunaRegistry.STORAGE_ANCHOR.get())
                 .add(FloraFaunaRegistry.FIELD_RELAY.get())
                 .add(FloraFaunaRegistry.COCOON_CHAMBER.get())
+                .add(FloraFaunaRegistry.MOB_BARRIER.get())
                 .add(FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.get())
                 .add(FloraFaunaRegistry.TIER1_MINING_ANCHOR.get())
                 .add(FloraFaunaRegistry.TIER2_MINING_ANCHOR.get())

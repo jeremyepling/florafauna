@@ -153,7 +153,8 @@ public class FloraFaunaRegistry {
     public static final DeferredBlock<MobBarrierBlock> MOB_BARRIER = BLOCKS.registerBlock("mob_barrier",
             props -> new MobBarrierBlock(props
                     .noOcclusion()
-                    .strength(-1.0F, 3600000.0F)
+                    .strength(1.5F, 3600000.0F)
+                    .requiresCorrectToolForDrops()
                     .sound(SoundType.STONE)
             ));
 

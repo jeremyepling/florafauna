@@ -123,6 +123,7 @@ public class FloraFaunaBlockTagsProvider extends BlockTagsProvider {
                 .add(FloraFaunaRegistry.STORAGE_ANCHOR.key())
                 .add(FloraFaunaRegistry.FIELD_RELAY.key())
                 .add(FloraFaunaRegistry.COCOON_CHAMBER.key())
+                .add(FloraFaunaRegistry.MOB_BARRIER.key())
                 .add(FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.key())
                 .add(FloraFaunaRegistry.TIER1_MINING_ANCHOR.key())
                 .add(FloraFaunaRegistry.TIER2_MINING_ANCHOR.key())

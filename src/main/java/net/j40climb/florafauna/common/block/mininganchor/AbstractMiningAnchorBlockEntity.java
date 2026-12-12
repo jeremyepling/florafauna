@@ -129,6 +129,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
         int count = 0;
         if (level != null) {
             for (BlockPos podPos : podPositions) {
+                if (!level.hasChunkAt(podPos)) continue;
                 BlockEntity be = level.getBlockEntity(podPos);
                 if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod)) {
                     count += pod.getStoredCount();
@@ -143,7 +144,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
      */
     public AnchorFillState getFillState() {
         if (level != null && podPositions.size() >= getMaxPods()
-                && podPositions.stream().allMatch(pos -> level.getBlockEntity(pos)
+                && podPositions.stream().allMatch(pos -> level.hasChunkAt(pos) && level.getBlockEntity(pos)
                         instanceof AbstractStoragePodBlockEntity pod && owns(pod) && pod.isFull())) {
             return AnchorFillState.FULL;
         }
@@ -154,6 +155,10 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
 
     @Override
     protected void tickProcessing(Level level, BlockPos pos, BlockState state) {
+        if (level.getGameTime() % 100 == 0
+                && podPositions.removeIf(p -> level.hasChunkAt(p) && !owns(level.getBlockEntity(p)))) {
+            setChanged();
+        }
         // Fill state change detection
         checkFillStateChange(level, pos, state);
     }
@@ -339,6 +344,7 @@ public abstract class AbstractMiningAnchorBlockEntity extends AbstractVacuumBloc
         for (BlockPos podPos : getPodPositionsByDistance()) {
             if (remaining <= 0) break;
 
+            if (!level.hasChunkAt(podPos)) continue;
             BlockEntity be = level.getBlockEntity(podPos);
             if (be instanceof AbstractStoragePodBlockEntity pod && owns(pod) && !pod.isFull()) {
                 int canAdd = Math.min(remaining, pod.getCapacity() - pod.getStoredCount());

@@ -4,6 +4,10 @@ import com.mojang.serialization.MapCodec;
 import net.j40climb.florafauna.common.block.mobbarrier.data.MobBarrierConfig;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
+import net.j40climb.florafauna.common.block.vacuum.InventoryDrops;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -36,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  * - All other entities pass through freely
  * - Allows interaction through the block
  * - Blocks pathfinding for configured entities
- * - Unbreakable in survival mode
+ * - Sneak with a pickaxe to recover a configured barrier
  * - Shift-right-click to copy config from placed block to held item
  */
 public class MobBarrierBlock extends BaseEntityBlock {
@@ -57,6 +61,36 @@ public class MobBarrierBlock extends BaseEntityBlock {
         return CODEC;
     }
     //?}
+
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (!player.isShiftKeyDown() || !player.getMainHandItem().is(ItemTags.PICKAXES)) return 0;
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    //? if <26.3 {
+    @Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
+                              BlockEntity blockEntity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+        if (level instanceof ServerLevel server) recoverBarrier(server, pos, blockEntity);
+    }
+    //?} else {
+    /*@Override
+    public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
+                              BlockEntity blockEntity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+        recoverBarrier(level, pos, blockEntity);
+    }
+    *///?}
+
+    private void recoverBarrier(ServerLevel level, BlockPos pos, BlockEntity blockEntity) {
+        ItemStack stack = new ItemStack(asItem());
+        if (blockEntity instanceof MobBarrierBlockEntity barrier) {
+            stack.set(FloraFaunaRegistry.MOB_BARRIER_CONFIG.get(), barrier.getConfig());
+        }
+        InventoryDrops.release(level, pos, stack);
+    }
 
     @Nullable
     @Override

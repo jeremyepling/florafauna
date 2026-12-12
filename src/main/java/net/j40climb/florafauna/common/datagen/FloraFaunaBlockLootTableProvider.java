@@ -30,7 +30,7 @@ public class FloraFaunaBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(FloraFaunaRegistry.THREADROOT.get());
         dropSelf(FloraFaunaRegistry.SYMBIOTE_CONTAINMENT_CHAMBER.get());
         dropSelf(FloraFaunaRegistry.COCOON_CHAMBER.get());
-        dropSelf(FloraFaunaRegistry.MOB_BARRIER.get());
+        add(FloraFaunaRegistry.MOB_BARRIER.get(), noDrop());
         dropSelf(FloraFaunaRegistry.SLIME_GRATE.get());
 
         // Husk drops nothing - items are retrieved via interaction
