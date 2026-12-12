@@ -30,6 +30,7 @@ final class LivingAutomationGameTests {
     static void register(GameTestRegistrar tests) {
         tests.test("threadroot_recipes", LivingAutomationGameTests::recipes);
         tests.structure("threadroot_propagation", SMALL_TEST_ROOM, 100, LivingAutomationGameTests::propagate);
+        tests.structure("mob_barrier_survival_recovery", SMALL_TEST_ROOM, 100, LivingAutomationGameTests::recoverBarrier);
         tests.structure("mob_barrier_shift_copy", SMALL_TEST_ROOM, 100, LivingAutomationGameTests::copyBarrier);
     }
 
@@ -101,6 +102,42 @@ final class LivingAutomationGameTests {
                             && ItemStack.matches(player.getMainHandItem(), new ItemStack(Items.BONE_MEAL))
                             && drops.stream().mapToInt(item -> item.getItem().getCount()).sum() == 1,
                     "One bone meal must leave the parent planted and drop one Threadroot");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
+
+    private static void recoverBarrier(GameTestHelper h) {
+        h.setBlock(PLOT, FloraFaunaRegistry.MOB_BARRIER.get());
+        var config = new MobBarrierConfig(List.of("cow"), List.of("minecraft:undead"), true);
+        h.getBlockEntity(PLOT, MobBarrierBlockEntity.class).setConfig(config);
+        var player = connectSurvivalPlayer(h);
+        try {
+            var pos = h.absolutePos(PLOT);
+            var level = h.getLevel();
+            var state = level.getBlockState(pos);
+            var barrier = FloraFaunaRegistry.MOB_BARRIER.asItem();
+            // destroyBlock commits the break directly. Check the normal mining gate first.
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+            player.setShiftKeyDown(false);
+            h.assertTrue(state.getDestroyProgress(player, level, pos) == 0,
+                    "Standing pickaxe use must leave the barrier intact");
+            player.setShiftKeyDown(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            h.assertTrue(state.getDestroyProgress(player, level, pos) == 0,
+                    "Sneaking without a pickaxe must not allow mining");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+            h.assertTrue(state.getDestroyProgress(player, level, pos) > 0,
+                    "Sneaking with a pickaxe did not permit mining");
+            h.assertTrue(player.gameMode.destroyBlock(pos) && level.isEmptyBlock(pos),
+                    "Survival mining did not remove the barrier");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1),
+                    item -> item.getItem().is(barrier));
+            h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1
+                            && config.equals(drops.getFirst().getItem().get(FloraFaunaRegistry.MOB_BARRIER_CONFIG.get()))
+                            && player.getInventory().countItem(barrier) == 0,
+                    "Expected one dropped barrier retaining the mob, tag and vision filters, got " + drops);
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
         }
