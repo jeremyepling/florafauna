@@ -56,13 +56,13 @@ foreach ($target in (Get-ChildItem versions -Directory | Where-Object { Test-Pat
 
 For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use `.\gradlew.bat '-PgameTestFilter=florafauna:saved_barrier_pen_filters' :26.1.2-fabric:runGameTestServer` to check the saved barrier pen on Fabric. GitHub Actions generates data, runs the Gradle build and uploads one JAR for each of the eight targets on pushes and pull requests. Pushes, ready-for-review pull requests and manual Build runs also run the headless GameTests and client startup checks.
 
-### Play with the Hammer and Frenchies
+### Combined development
 
-FloraFauna, Hammer and Frenchies can each run on their own. To play or develop with them together, choose the mods for a particular Minecraft version. A Stonecutter companion checkout supplies both targets. [Hammer source and tests](https://github.com/jeremyepling/hammer) · [Frenchies source and tests](https://github.com/jeremyepling/frenchies)
+FloraFauna, Hammer, Frenchies and [Builder’s Workshop](https://github.com/jeremyepling/builders-workshop) can each run on their own. To play or develop with them together, choose the mods for a particular Minecraft version. A Stonecutter companion checkout supplies both targets. [Hammer source and tests](https://github.com/jeremyepling/hammer) · [Frenchies source and tests](https://github.com/jeremyepling/frenchies)
 
-Use `florafauna/main`, `hammer/main` and `frenchies/main` in the grouped workspace, or place the three repositories side by side. Gradle selects the companion subproject matching the core task's Minecraft version and loader. For older NeoForge-only companion checkouts, the grouped layout also supports `hammer/26.3` and `frenchies/26.3`.
+Use `florafauna/main`, `hammer/main`, `builders-workshop/main` and `frenchies/main` in the grouped workspace, or place the four repositories side by side. Gradle selects the companion subproject matching the core task's Minecraft version and loader. For older NeoForge-only companion checkouts, the grouped layout also supports `hammer/26.3` and `frenchies/26.3`.
 
-Select `none` (the default), `hammer`, `frenchies` or `all` with `-PdevMods`. Gradle builds the selected local companions and adds their jars to the run. On a fresh checkout, generate the core data for each target you plan to use.
+Select `none` (the default), `hammer`, `frenchies`, `builders-workshop` or `all` with `-PdevMods`. Gradle builds the selected local companions and adds their jars to the run. On a fresh checkout, generate the core data for each target you plan to use.
 
 ```powershell
 .\gradlew.bat :26.1.2-neoforge:runData
@@ -73,7 +73,7 @@ Select `none` (the default), `hammer`, `frenchies` or `all` with `-PdevMods`. Gr
 .\gradlew.bat -PdevMods=all :26.3-fabric:assembleDevMods
 ```
 
-For feature worktrees or other locations, pass `-PhammerDir=../path-to-hammer` and `-PfrenchiesDir=../path-to-frenchies`. Each selected checkout must declare the matching mod ID and Minecraft version. To make all three mods your usual setup, save a personal IntelliJ Gradle run configuration for each target with its qualified `runClient` task and `-PdevMods=all`.
+For feature worktrees or other locations, pass `-PhammerDir=../path-to-hammer`, `-PfrenchiesDir=../path-to-frenchies` and `-Pbuilders-workshopDir=../path-to-workshop`. Each selected checkout must declare the matching mod ID and Minecraft version. To make all four mods your usual setup, save a personal IntelliJ Gradle run configuration for each target with its qualified `runClient` task and `-PdevMods=all`.
 
 **Installing the jars.** The collection task writes the core and selected companion jars to `versions/<target>/build/dev-mods/<minecraft-version>/`. The 26.3 example above writes to `versions/26.3-neoforge/build/dev-mods/26.3/`. Copy the chosen jars into the client and server `mods` directories for that Minecraft version.
 
@@ -94,7 +94,7 @@ Qualified build and test commands work from either editing target. Shared gamepl
 
 ### Dev World
 
-The client opens the save named `dev` under `versions/26.1.2-neoforge/run/client-<checkout>-<profile>/saves/` for 26.1.2 and `versions/26.3-neoforge/run/client-<checkout>-<profile>/saves/` for 26.3. Profiles are named `core`, `hammer`, `frenchies` and `frenchies-hammer`. The shared template lives in `dev/world-template/dev/` in the main checkout and is gitignored. The worktree creation helper seeds new slots from that template when present. On first launch, Gradle can also seed a missing save from a template present in the same checkout. To reuse a pre-split dev save, close the game and copy the world folder from the older `client-<checkout>/saves/` into the chosen profile’s `saves/` directory. Select the companions used by that world before opening the copy.
+The client opens the save named `dev` under `versions/26.1.2-neoforge/run/client-<checkout>-<profile>/saves/` for 26.1.2 and `versions/26.3-neoforge/run/client-<checkout>-<profile>/saves/` for 26.3. Single-mod profiles use the selected key or `core`. The full profile is `builders-workshop-frenchies-hammer`. Existing saves remain in their original folders. The shared template lives in `dev/world-template/dev/` in the main checkout and is gitignored. The worktree creation helper seeds new slots from that template when present. On first launch, Gradle can also seed a missing save from a template present in the same checkout. To reuse a pre-split dev save, close the game and copy the world folder from the older `client-<checkout>/saves/` into the chosen profile’s `saves/` directory. Select the companions used by that world before opening the copy.
 
 Joining the dev world applies these settings automatically.
 
@@ -155,7 +155,7 @@ The captured pens retain their wall filters, heights and sight lines. Portable f
 
 The headless suite runs the three fear pens through panic, a counted species-specific drop and cooldown. It also checks the captured barrier collision filters, extraction from the bench pod, and blocked intake retry after space opens in a full chest. The `plots` client scenario visits every available entrance, pairs and resets the long route, restarts the world and opens a field guide. The gameplay client scenarios below exercise inputs, rendering and save persistence.
 
-The iron garden GameTests use the same soil bed, flowers and chest as the walkthrough. For husk ownership, run `.\scripts\test_husk_multiplayer.ps1 -Offline` to start a local dedicated server with two clients. The owner dies with 17 shards. A visitor tries to claim them, then the owner makes room for one shard and reconnects to recover the other 16. The Frenchies repository owns coat and frontpack checks. The core `companions` scenario checks the dog and equipment with all three mods loaded.
+The iron garden GameTests use the same soil bed, flowers and chest as the walkthrough. For husk ownership, run `.\scripts\test_husk_multiplayer.ps1 -Offline` to start a local dedicated server with two clients. The owner dies with 17 shards. A visitor tries to claim them, then the owner makes room for one shard and reconnects to recover the other 16. The Frenchies repository owns coat and frontpack checks. The core `companions` scenario checks the dog and equipment with all four mods loaded.
 
 The recovery scenario already opens the cocoon screen and uses its spawn and bind buttons. A remaining visual check is to render the containment screen and the station item models and inspect their textures.
 
@@ -181,7 +181,7 @@ Close the source world, then run this from the checkout in PowerShell 7 with Jav
 .\scripts\test_husk_multiplayer.ps1 -Target 26.3 -Loader fabric
 ```
 
-For an integrated headless run, use `.\gradlew.bat -PdevMods=all :26.3-neoforge:runGameTestServer`. The `companions` client scenario exercises both companions. To exercise a core scenario with one companion, use `-Scenario recovery -DevMods hammer`. The script accepts `-HammerDir` and `-FrenchiesDir` for other checkout locations.
+For an integrated headless run, use `.\gradlew.bat -PdevMods=all :26.3-neoforge:runGameTestServer`. The `companions` client scenario exercises all four mods. To exercise a core scenario with one companion, use `-Scenario recovery -DevMods hammer`. The script accepts `-HammerDir`, `-WorkshopDir` and `-FrenchiesDir` for other checkout locations.
 
 Each scenario launches a real Minecraft client in a fresh copy of the save. When 26.3 opens a 26.1.2 source world, the runner selects Minecraft’s **Create Backup and Load** option for the copy and continues through the 26.3 file upgrade. Let the test control the client until it exits.
 
@@ -231,3 +231,7 @@ Shared gameplay, models, registry definitions and creative contents live in `src
 - [Slime grate farm](src/main/java/net/j40climb/florafauna/common/block/slimegrate/README.md)
 - [Mob barriers](src/main/java/net/j40climb/florafauna/common/block/mobbarrier/README.md) and [mob fear](src/main/java/net/j40climb/florafauna/common/mobsymbiote/fear/README.md)
 - [Spider silk habitat](src/main/java/net/j40climb/florafauna/common/mobsymbiote/silk/README.md)
+
+## Engineering context
+
+[Architecture](ARCHITECTURE.md) · [Integrations](INTEGRATIONS.md) · [Testing](docs/testing.md) · [Ecosystem](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/ARCHITECTURE.md)

@@ -34,6 +34,9 @@ import java.util.UUID;
 /** Verifies the separately packaged mods through Minecraft's registries and the saved world. */
 final class CompanionsPlaytest {
     private static final Identifier HAMMER = Identifier.fromNamespaceAndPath("hammer", "hammer");
+    private static final Identifier MALLET = Identifier.fromNamespaceAndPath("builders_workshop", "mallet");
+    private static final int MALLET_SLOT = 9; // First inventory slot outside the hotbar.
+    private static final Component MALLET_NAME = Component.literal("Workshop Mallet");
     private static final Identifier FRENCHIE = Identifier.fromNamespaceAndPath("frenchies", "frenchie");
     private static final Identifier CORE_ITEM = Identifier.fromNamespaceAndPath("florafauna", "dormant_symbiote");
     private static final Identifier HAMMER_STAGE = Identifier.fromNamespaceAndPath("hammer", "hammer_stage");
@@ -42,8 +45,8 @@ final class CompanionsPlaytest {
     private static final BlockPos STONE = new BlockPos(0, 201, 2);
 
     static void steps(Playtest test, int phase) {
-        test.client("Load all three separate mods", mc -> {
-            for (String id : new String[]{"florafauna", "hammer", "frenchies"}) {
+        test.client("Load all four separate mods", mc -> {
+            for (String id : new String[]{"florafauna", "hammer", "frenchies", "builders_workshop"}) {
                 //? if neoforge {
                 Playtest.require(ModList.get().isLoaded(id), "Missing mod " + id);
                 //?} else {
@@ -52,7 +55,7 @@ final class CompanionsPlaytest {
             }
         });
         if (phase == 1) {
-            test.server("Equip the Hammer and a FloraFauna item and tame a Frenchie", player -> {
+            test.server("Equip the Hammer and symbiote, store a Mallet and tame a Frenchie", player -> {
                 var level = player.level().getServer().overworld();
                 for (BlockPos pos : BlockPos.betweenClosed(-3, 199, -2, 3, 204, 4)) {
                     level.setBlockAndUpdate(pos, pos.getY() == 199 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
@@ -64,6 +67,9 @@ final class CompanionsPlaytest {
                 hammer.set(DataComponents.CUSTOM_NAME, TOOL_NAME);
                 player.setItemInHand(InteractionHand.MAIN_HAND, hammer);
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(BuiltInRegistries.ITEM.getOptional(CORE_ITEM).orElseThrow()));
+                var mallet = new ItemStack(BuiltInRegistries.ITEM.getOptional(MALLET).orElseThrow());
+                mallet.set(DataComponents.CUSTOM_NAME, MALLET_NAME);
+                player.getInventory().setItem(MALLET_SLOT, mallet);
                 var type = BuiltInRegistries.ENTITY_TYPE.getOptional(FRENCHIE).orElseThrow();
                 var frenchie = (TamableAnimal) type.create(level, EntitySpawnReason.COMMAND);
                 Playtest.require(frenchie != null, "The Frenchie could not spawn");
@@ -74,8 +80,9 @@ final class CompanionsPlaytest {
                 Playtest.require(level.addFreshEntity(frenchie), "The Frenchie did not enter the world");
             });
         }
-        test.awaitClient("See the named Hammer, core item and the same tamed Frenchie", mc ->
-                TOOL_NAME.equals(mc.player.getMainHandItem().get(DataComponents.CUSTOM_NAME))
+        test.awaitClient("See the named Hammer, Mallet, core item and the same tamed Frenchie", mc ->
+                isFixtureMallet(mc.player.getInventory().getItem(MALLET_SLOT))
+                && TOOL_NAME.equals(mc.player.getMainHandItem().get(DataComponents.CUSTOM_NAME))
                 && mc.player.getMainHandItem().is(BuiltInRegistries.ITEM.getOptional(HAMMER).orElseThrow())
                 && mc.player.getMainHandItem().getCount() == 1
                 && mc.player.getOffhandItem().is(BuiltInRegistries.ITEM.getOptional(CORE_ITEM).orElseThrow())
@@ -86,8 +93,11 @@ final class CompanionsPlaytest {
             test.client("Strike the stone with the standalone Hammer", mc ->
                     Playtest.require(mc.gameMode.startDestroyBlock(STONE, Direction.NORTH), "Client refused to mine"));
         }
-        test.awaitServer("Confirm the mined block, Hammer name and Frenchie owner on the server", p ->
+        test.awaitServer("Confirm the mined block, named tools, symbiote and Frenchie owner on the server", p ->
                 p.level().isEmptyBlock(STONE) && TOOL_NAME.equals(p.getMainHandItem().get(DataComponents.CUSTOM_NAME))
+                && isFixtureMallet(p.getInventory().getItem(MALLET_SLOT))
+                && p.getOffhandItem().is(BuiltInRegistries.ITEM.getOptional(CORE_ITEM).orElseThrow())
+                && p.getOffhandItem().getCount() == 1
                 && p.level().getEntity(DOG) instanceof TamableAnimal dog && dog.isOwnedBy(p));
         if (phase == 1) {
             test.client("Verify Forged Hammer diagnostics hide the locked abilities", mc -> {
@@ -122,10 +132,15 @@ final class CompanionsPlaytest {
             checkStripping(test, STONE.east(), wood.wood().get().defaultBlockState(), wood.strippedWood().get().defaultBlockState(), Direction.Axis.Z);
         }
         if (phase == 2) {
-            test.client("Face the Frenchie with both mods' items equipped", mc ->
+            test.client("Face the Frenchie with the Hammer and symbiote equipped", mc ->
                     mc.player.lookAt(Anchor.EYES, mc.level.getEntity(DOG).getEyePosition()));
             test.screenshot("companions-rejoined");
         }
+    }
+
+    private static boolean isFixtureMallet(ItemStack stack) {
+        return stack.is(BuiltInRegistries.ITEM.getOptional(MALLET).orElseThrow())
+                && stack.getCount() == 1 && MALLET_NAME.equals(stack.get(DataComponents.CUSTOM_NAME));
     }
 
     private static DataComponentType<?> stageComponent() {

@@ -2,7 +2,7 @@
 
 When this checkout is part of Jeremy's local Minecraft workspace, also read `C:\code\minecraft\AGENTS.md` for shared worktree, testing and publishing rules.
 
-Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1.2, 26.3 and 26.4 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1.2 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#play-with-the-hammer-and-frenchies)
+Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1.2, 26.3 and 26.4 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1.2 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#combined-development)
 
 ## Coordinate work across agents
 
@@ -39,7 +39,7 @@ Use PowerShell 7 and the checkout's Gradle wrapper on Windows. During iteration,
 | Input, rendering, walking or a save/rejoin interaction | When the behavior needs a real client, run the affected scenario, e.g. `.\scripts\test_dev_world.ps1 -Scenario barrier`. Each scenario manages its own launch phases. |
 | Generated data or assets | Run `.\gradlew.bat :26.1.2-neoforge:runData` on a fresh checkout or after changing generation inputs, then inspect the affected files and exercise the consuming feature. |
 
-For a change spanning repositories, use `-PdevMods=all` with the chosen target's `runGameTestServer` task. Exercise the saved world and player through `.\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all`. See the [local checkout and version setup](README.md#play-with-the-hammer-and-frenchies).
+For a change spanning repositories, use `-PdevMods=all` with the chosen target's `runGameTestServer` task. Exercise the saved world and player through `.\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all`. See the [local checkout and version setup](README.md#combined-development).
 
 At the end of a substantial or cross-feature change, the coordinator runs the [headless checks for all targets](README.md#build--run) on the combined revision, or uses the equivalent CI result. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
 
@@ -57,3 +57,8 @@ Commit scoped changes on the assigned feature branch and report its commit, obse
 ## Shared Minecraft Toolkit
 
 Read the workspace minecraft-toolkit skill when changing shared code. Check module selection and revision in `gradle/toolkit/toolkit.properties`. Edit shared Java in `minecraft-toolkit` and use its `Sync-Toolkit.ps1` to refresh the checked-in snapshot. The build generates private classes per target. Run final tests and packaging without the local `toolkitDir` override. Players need no separate toolkit jar.
+
+## Engineering context
+
+[Architecture](ARCHITECTURE.md) · [Integrations](INTEGRATIONS.md) · [Testing](docs/testing.md) · [Ecosystem](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/ARCHITECTURE.md)
+For shared changes, check the workspace impact report and the participating repositories before editing. Verify standalone behavior as well as each affected contract.

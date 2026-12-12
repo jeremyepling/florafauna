@@ -7,10 +7,11 @@ param(
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
-    [ValidateSet('all', 'none', 'hammer', 'frenchies')]
+    [ValidateSet('all', 'none', 'hammer', 'frenchies', 'builders-workshop')]
     [string]$DevMods,
     [string]$HammerDir,
     [string]$FrenchiesDir,
+    [string]$WorkshopDir,
     [string]$SourceWorld,
     [switch]$Offline,
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4')][string]$Target = '26.1.2',
@@ -25,7 +26,7 @@ if ($All) {
     throw 'Choose a client scenario, e.g. -Scenario recovery, or use -All for the full gameplay suite.'
 }
 if ($Scenario -contains 'companions') {
-    if ($DevMods -and $DevMods -ne 'all') { throw 'The companions scenario exercises all three mods. Use -DevMods all.' }
+    if ($DevMods -and $DevMods -ne 'all') { throw 'The companions scenario exercises all four mods. Use -DevMods all.' }
     $DevMods = 'all'
 }
 $checkout = Split-Path $PSScriptRoot -Parent
@@ -34,7 +35,11 @@ $targetDir = Join-Path $checkout "versions/$project"
 $optionsTemplate = Join-Path $checkout 'dev/options-template.txt'
 if ($Target -eq '26.3') { $optionsTemplate = Join-Path $checkout "versions/$Target-neoforge/dev/options-template.txt" }
 if (!$SourceWorld) {
-    $profile = switch ($DevMods) { 'all' { 'frenchies-hammer' } 'hammer' { 'hammer' } 'frenchies' { 'frenchies' } default { 'core' } }
+    $profile = switch ($DevMods) {
+        'all' { 'builders-workshop-frenchies-hammer' }
+        { !$_ -or $_ -eq 'none' } { 'core' }
+        default { $_ }
+    }
     $SourceWorld = if ($Loader -eq 'fabric') { Join-Path $targetDir 'run/client/saves/dev' }
         else { Join-Path $targetDir "run/client-$(Split-Path $checkout -Leaf)-$profile/saves/dev" }
     if (!(Test-Path -LiteralPath $SourceWorld)) {
@@ -54,10 +59,11 @@ if ((Get-Item -LiteralPath $world).Attributes.HasFlag([IO.FileAttributes]::Repar
         (Get-ChildItem -LiteralPath $world -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1)) {
     throw 'Choose a self-contained save without symbolic links or junctions.'
 }
-$options = @('--console=plain')
+$options = @('--console=plain', '-PskipPlaytestSync')
 if ($DevMods) { $options += "-PdevMods=$DevMods" }
 if ($HammerDir) { $options += "-PhammerDir=$((Resolve-Path -LiteralPath $HammerDir).Path)" }
 if ($FrenchiesDir) { $options += "-PfrenchiesDir=$((Resolve-Path -LiteralPath $FrenchiesDir).Path)" }
+if ($WorkshopDir) { $options += "-Pbuilders-workshopDir=$((Resolve-Path -LiteralPath $WorkshopDir).Path)" }
 if ($Offline) { $options += '--offline' }
 $hash = (Get-FileHash -LiteralPath $level).Hash
 Write-Host "Source save: $world"
