@@ -1,5 +1,9 @@
 # FloraFauna agent guide
 
+Use **26.3 Fabric** for fast local iteration. Run the smallest relevant check on this one target and use `:26.3-fabric:assemble -PskipPlaytestSync` for disposable packaging. If a fixture requires a different version or loader, report the coverage gap and keep the local pass on 26.3 Fabric unless Jeremy asks for broader coverage. The Stonecutter editing target is independent of the test target.
+
+CI runs in the background. Never wait for CI or the automatic patch workflow to merge, package or finish a task. Follow the workspace publishing rules after focused local checks. Report CI failures with the affected commit and run link, then defer repairs until requested.
+
 When this checkout is part of Jeremy's local Minecraft workspace, also read `C:\code\minecraft\AGENTS.md` for shared worktree, testing and publishing rules.
 
 Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1.2, 26.3 and 26.4 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1.2 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#combined-development)
@@ -41,7 +45,7 @@ Use PowerShell 7 and the checkout's Gradle wrapper on Windows. During iteration,
 
 For a change spanning repositories, use `-PdevMods=all` with the chosen target's `runGameTestServer` task. Exercise the saved world and player through `.\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all`. See the [local checkout and version setup](README.md#combined-development).
 
-At the end of a substantial or cross-feature change, the coordinator runs the [headless checks for all targets](README.md#build--run) on the combined revision, or uses the equivalent CI result. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
+Reserve [headless checks for all targets](README.md#build--run) for an explicit wider pass. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
 
 GitHub Actions generates data and packages all eight targets on pushes and pull requests. Ready-for-review PRs, pushes and manual Build workflow runs also exercise the headless suite and client startup. Keep an active iteration in a draft PR if it needs only packaging and unit checks.
 
@@ -52,7 +56,7 @@ GitHub Actions generates data and packages all eight targets on pushes and pull 
 
 ## Integrate and report
 
-Commit scoped changes on the assigned feature branch and report its commit, observable behavior, checks and any remaining manual verification. Push each completed feature branch to the verified Jeremy-owned remote after its checks and verify the remote contains the completed commit. Coordinate one publishing owner per branch and follow the shared GitHub publishing rules in `C:/code/minecraft/AGENTS.md` on this PC. When features need to run together, merge their tested commits on a local integration branch, resolve shared registrations, and verify the combined code. When the developer requests publication to `main`, use the checkout that owns `main`, reconcile with the remote and push the verified history with a normal Git push.
+Commit scoped changes on the assigned feature branch and report its commit, observable behavior, checks and any remaining manual verification. Push each completed feature branch to the verified Jeremy-owned remote after its checks and verify the remote contains the completed commit. Coordinate one publishing owner per branch and follow the shared GitHub publishing rules in `C:/code/minecraft/AGENTS.md` on this PC. When features need to run together, merge their tested commits on a local integration branch, resolve shared registrations, and verify the combined code. For publication to `main`, use the checkout that owns `main`, reconcile with the remote and push the verified history with a normal Git push.
 
 ## Shared Minecraft Toolkit
 
