@@ -18,7 +18,11 @@ import java.util.stream.Stream;
 
 public class FloraFaunaModelProvider extends ModelProvider {
     public FloraFaunaModelProvider(PackOutput output) {
+        //? if >=26.4 {
+        /*super(output);
+        *///?} else {
         super(output, FloraFauna.MOD_ID);
+        //?}
     }
 
     @Override

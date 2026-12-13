@@ -1,4 +1,5 @@
-package net.j40climb.florafauna.common.datagen;
+//? if >=26.3 {
+/*package net.j40climb.florafauna.common.datagen;
 
 import net.j40climb.florafauna.FloraFauna;
 import net.j40climb.florafauna.common.block.wood.WoodType;
@@ -18,7 +19,11 @@ import java.util.concurrent.CompletableFuture;
 
 public class FloraFaunaBlockTagsProvider extends BlockTagsProvider {
     public FloraFaunaBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        //? if >=26.4 {
+        super(output, lookupProvider);
+        //?} else {
         super(output, lookupProvider, FloraFauna.MOD_ID);
+        //?}
     }
 
     @Override
@@ -184,3 +189,4 @@ public class FloraFaunaBlockTagsProvider extends BlockTagsProvider {
         }
     }
 }
+*///?}
