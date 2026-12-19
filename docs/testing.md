@@ -1,5 +1,7 @@
 # Verifying FloraFauna
 
+Run `./scripts/test_dev_world.ps1 -Scenario companions -Target 26.3 -Loader fabric` through the scripted client guard with all four checkout locks. The runner selects a fresh Field Day save for the scenario's companion set. `-SourceWorld` accepts a matching archive or a closed save directory. Existing development saves remain available when a baseline is absent. Add `-PrepareOnly` to verify save preparation without launching Minecraft. [Build missing Field Day baselines with the workspace recipe.](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/docs/test-worlds.md)
+
 Use JDK 25 and the local wrapper. Run `./gradlew :26.1.2-neoforge:test :26.1.2-neoforge:assemble -PskipPlaytestSync` and repeat for Fabric. In the Minecraft workspace use Invoke-MinecraftCheck with Build for Gradle checks, Headless for server tests and ScriptedClient for the in-game fixtures. Use a private game directory and check the input guard.
 
 Generate data with `./gradlew :26.1.2-neoforge:runData -PskipPlaytestSync`. For the cross-mod check use `./scripts/test_dev_world.ps1 -Scenario companions -DevMods all -SourceWorld <closed-save>` with all four checkout locks. Check both phases, including the named Hammer and Mallet, stage-specific diagnostics and owned dog after reload. Use -WorkshopDir, -HammerDir and -FrenchiesDir to select feature checkouts.

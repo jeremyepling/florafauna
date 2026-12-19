@@ -14,6 +14,7 @@ param(
     [string]$WorkshopDir,
     [string]$SourceWorld,
     [switch]$Offline,
+    [switch]$PrepareOnly,
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4', '26.4.1')][string]$Target = '26.1.2',
     [ValidateSet('neoforge', 'fabric')][string]$Loader = 'neoforge'
 )
@@ -34,6 +35,31 @@ $project = "$Target-$Loader"
 $targetDir = Join-Path $checkout "versions/$project"
 $optionsTemplate = Join-Path $checkout 'dev/options-template.txt'
 if ($Target -eq '26.3') { $optionsTemplate = Join-Path $checkout "versions/$Target-neoforge/dev/options-template.txt" }
+$runId = [guid]::NewGuid().ToString('N')
+$runRoot = Join-Path $targetDir ".tmp/world-playtests/$runId"
+if (!$SourceWorld -or [IO.Path]::GetExtension($SourceWorld) -eq '.zip') {
+    $resolver = $null
+    for ($directory = Get-Item -LiteralPath $checkout; $directory; $directory = $directory.Parent) {
+        $candidate = Join-Path $directory.FullName 'workspace/Resolve-FieldDay.ps1'
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $resolver = $candidate
+            break
+        }
+    }
+    if ($resolver) {
+        $fieldDayMods = @('florafauna')
+        $fieldDayMods += switch ($DevMods) {
+            'all' { 'builders_workshop'; 'frenchies'; 'hammer' }
+            'builders-workshop' { 'builders_workshop' }
+            'frenchies' { 'frenchies' }
+            'hammer' { 'hammer' }
+        }
+        $SourceWorld = & $resolver -Target $Target -Loader $Loader -Mods $fieldDayMods `
+            -SourceWorld $SourceWorld -Destination (Join-Path $runRoot 'baseline')
+    } elseif ($SourceWorld) {
+        throw 'Install minecraft-workspace to open Field Day archives.'
+    }
+}
 if (!$SourceWorld) {
     $profile = switch ($DevMods) {
         'all' { 'builders-workshop-frenchies-hammer' }
@@ -50,8 +76,6 @@ $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 $level = Join-Path $world 'level.dat'
 if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing level.dat in $world" }
 if (@($Scenario | Sort-Object -Unique).Count -ne $Scenario.Count) { throw 'Select each scenario only once.' }
-$runId = [guid]::NewGuid().ToString('N')
-$runRoot = Join-Path $targetDir ".tmp/world-playtests/$runId"
 if ($runRoot.StartsWith($world + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'The test output cannot be inside the source save.'
 }
@@ -92,6 +116,11 @@ try {
             $gameOptions | Set-Content -LiteralPath (Join-Path $gameDir 'options.txt')
         }
     } finally { if ($lock) { $lock.Dispose() } }
+
+    if ($PrepareOnly) {
+        $Scenario | ForEach-Object { Join-Path $runRoot "$_/saves/playtest" }
+        return
+    }
 
     & .\gradlew.bat @options ":${project}:runData" *> (Join-Path $runRoot 'datagen.log')
     if ($LASTEXITCODE -ne 0) { throw "Data generation failed. See $runRoot/datagen.log" }
