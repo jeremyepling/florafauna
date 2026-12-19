@@ -15,8 +15,8 @@ param(
     [string]$SourceWorld,
     [switch]$Offline,
     [switch]$PrepareOnly,
-    [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4', '26.4.1')][string]$Target = '26.1.2',
-    [ValidateSet('neoforge', 'fabric')][string]$Loader = 'neoforge'
+    [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4', '26.4.1')][string]$Target = '26.3',
+    [ValidateSet('neoforge', 'fabric')][string]$Loader = 'fabric'
 )
 
 $ErrorActionPreference = 'Stop'
