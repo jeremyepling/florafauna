@@ -61,6 +61,32 @@ final class CompanionsPlaytest {
             *///?}
         });
         if (phase == 1) {
+            test.server("Check Workshop commands and Frenchies content without external providers", player -> {
+                var server = player.level().getServer();
+                //? if >=26.4 {
+                /*var source = net.minecraft.commands.ParseContext.of(player);
+                var dispatcher = server.getCommands().parseBox().parse("", source).getParseResults().getContext().getDispatcher();
+                *///?} else {
+                var source = player.createCommandSourceStack();
+                var dispatcher = server.getCommands().getDispatcher();
+                //?}
+                var mallet = dispatcher.getRoot().getChild("mallet");
+                Playtest.require(mallet != null && mallet.canUse(source), "Missing /mallet in the combined server");
+                var recover = mallet.getChild("recover");
+                Playtest.require(recover != null && recover.canUse(source) && recover.getCommand() != null, "Missing /mallet recover");
+                Playtest.require(mallet.getChild("unlink") == null, "/mallet unlink visible without network storage");
+                var wheel = Identifier.fromNamespaceAndPath("frenchies", "exercise_wheel");
+                Playtest.require(BuiltInRegistries.ITEM.getOptional(wheel).isEmpty()
+                                && BuiltInRegistries.BLOCK.getOptional(wheel).isEmpty()
+                                && BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(wheel).isEmpty(),
+                        "Frenchie exercise wheel registered without Create");
+                for (String path : new String[]{"homemade_dog_biscuit", "chicken_training_treat", "hearty_dog_stew"}) {
+                    var treat = Identifier.fromNamespaceAndPath("frenchies", path);
+                    Playtest.require(BuiltInRegistries.ITEM.getOptional(treat).isEmpty(),
+                            treat + " registered without Farmer's Delight");
+                }
+                com.mojang.logging.LogUtils.getLogger().info("STANDALONE_VISIBILITY PASS");
+            });
             test.server("Equip the Hammer and symbiote, store a Mallet and tame a Frenchie", player -> {
                 var level = player.level().getServer().overworld();
                 for (BlockPos pos : BlockPos.betweenClosed(-3, 199, -2, 3, 204, 4)) {

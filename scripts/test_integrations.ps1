@@ -77,6 +77,10 @@ function Test-IntegrationPhase($case, $name, $phase, $game) {
             !$text.Contains("PLAYTEST $name phase ${phase}: PASS")) {
         throw "No verified completion of $name phase $phase in $log"
     }
+    if ($name -eq 'companions' -and $phase -eq 1 -and
+            [regex]::Matches($text, '(?m)\bSTANDALONE_VISIBILITY PASS\r?$').Count -ne 1) {
+        throw "Expected one standalone command and item visibility confirmation in $log"
+    }
     $loaded = @{}
     foreach ($hit in [regex]::Matches($text,'PLAYTEST_PROVIDER (\w+) (\S+)')) {
         $id = $hit.Groups[1].Value
