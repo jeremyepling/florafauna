@@ -65,16 +65,16 @@ final class CompanionsPlaytest {
                 var server = player.level().getServer();
                 //? if >=26.4 {
                 /*var source = net.minecraft.commands.ParseContext.of(player);
-                var dispatcher = server.getCommands().parseBox().parse("", source).getParseResults().getContext().getDispatcher();
+                var box = server.getCommands().parseBox();
+                var children = box.getSmartUsage(box.parse("mallet", source), source).keySet();
                 *///?} else {
                 var source = player.createCommandSourceStack();
-                var dispatcher = server.getCommands().getDispatcher();
+                var children = server.getCommands().getDispatcher().getRoot().getChild("mallet").getChildren();
                 //?}
-                var mallet = dispatcher.getRoot().getChild("mallet");
-                Playtest.require(mallet != null && mallet.canUse(source), "Missing /mallet in the combined server");
-                var recover = mallet.getChild("recover");
+                var recover = children.stream().filter(node -> node.getName().equals("recover")).findFirst().orElse(null);
                 Playtest.require(recover != null && recover.canUse(source) && recover.getCommand() != null, "Missing /mallet recover");
-                Playtest.require(mallet.getChild("unlink") == null, "/mallet unlink visible without network storage");
+                Playtest.require(children.stream().noneMatch(node -> node.getName().equals("unlink")),
+                        "/mallet unlink visible without network storage");
                 var wheel = Identifier.fromNamespaceAndPath("frenchies", "exercise_wheel");
                 Playtest.require(BuiltInRegistries.ITEM.getOptional(wheel).isEmpty()
                                 && BuiltInRegistries.BLOCK.getOptional(wheel).isEmpty()
