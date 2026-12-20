@@ -1,8 +1,15 @@
 # FloraFauna
 
-Break a **Resonant Bloom** and you’ll find two grains of pollen. Eat one. Save the other for a Cocoon Chamber.
+**FloraFauna** adds a living symbiote to Minecraft Survival. The way you explore teaches it new abilities, and the same flowers that start your bond supply the roots for a network of living machines.
 
-Something is about to start growing with you.
+- **Earn abilities on the move.** Learn to jump higher, dash across gaps, and survive harder landings.
+- **Grow your supply line.** Cultivate Threadroot, route dropped items into storage, and feed hoppers from living mining pods.
+- **Move animals between pens.** Send bonded creatures through paired stations and choose which mobs can pass each barrier.
+- **Recover your bond after death.** Track down your Restoration Husk to reclaim your gear and restore your abilities.
+
+## The first bloom
+
+Break a **Resonant Bloom** and you’ll find two grains of pollen. Eat one. Use the other to craft a Cocoon Chamber, where you can bind the symbiote that will share your travels.
 
 ## Teach your symbiote how you move
 
