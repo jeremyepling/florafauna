@@ -8,19 +8,19 @@ CI runs in the background. Never wait for CI or the automatic patch workflow to 
 
 When this checkout is part of Jeremy's local Minecraft workspace, also read `C:\code\minecraft\AGENTS.md` for shared worktree, testing and publishing rules.
 
-Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1.2, 26.3, 26.4 and 26.4.1 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1.2 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](README.md#combined-development)
+Use this guide for work in any FloraFauna checkout. The core mod targets Minecraft 1.21.1, 26.1.2, 26.3, 26.4 and 26.4.1 with Fabric and NeoForge. Use Java 25 to run Gradle and install a Java 21 toolchain for the 1.21.1 targets. Keep the editing target on 26.1.2 NeoForge for commits. Check `versions/<target>/gradle.properties`, `build.gradle`, `fabric.gradle` and the Gradle wrapper for the versions in the assigned branch. Keep implementation and assets on the current Minecraft APIs. Hammer and Frenchies have independent repositories and test suites. [Companion setup](DEVELOPMENT.md#combined-development)
 
 ## Coordinate work across agents
 
 - Delegate independent features to workers in separate named worktrees as soon as their inputs are available. Read-only reviews can run alongside implementation. Coordinate changes that need the same files or Git ref.
 - Run `git worktree list --porcelain` from any checkout of this repository. Check each candidate's branch, status, unmerged commits and active assignment before using it. Preserve local edits, detached commits and saves.
-- Base new features on a known commit of current `main` unless another base is requested. Create a separate branch and worktree for each editable feature. See the [worktree instructions](README.md#worktree-workflow).
+- Base new features on a known commit of current `main` unless another base is requested. Create a separate branch and worktree for each editable feature. See the [worktree instructions](DEVELOPMENT.md#worktree-workflow).
 - Give the worker its absolute checkout path, branch, base SHA, scope and observable acceptance checks. Use the same handoff for built-in subagents and agents running in separate tools. Workers verify their checkout with `git rev-parse --show-toplevel` and `git status --short --branch` before editing, and run commands and patches inside their assigned checkout.
 - The worker owns code, registration, resources and tests for its feature. Agree on ownership when work touches the same registry ID, data component, packet, datagen provider, language file or GameTest registration. The coordinator reviews the combined behavior.
 
 ## Implement a feature
 
-Java sources live under `src/main/java/net/j40climb/florafauna/`. Start with the nearest feature README and a working neighboring feature. The [root README](README.md#project-structure) indexes the feature guides.
+Java sources live under `src/main/java/net/j40climb/florafauna/`. Start with the nearest feature README and a working neighboring feature. The [developer guide](DEVELOPMENT.md#project-structure) indexes the feature guides.
 
 | Area | Where to work |
 | --- | --- |
@@ -45,13 +45,13 @@ Use PowerShell 7 and the checkout's Gradle wrapper on Windows. During iteration,
 | Input, rendering, walking or a save/rejoin interaction | When the behavior needs a real client, run the affected scenario, e.g. `.\scripts\test_dev_world.ps1 -Scenario barrier`. Each scenario manages its own launch phases. |
 | Generated data or assets | Run `.\gradlew.bat :26.1.2-neoforge:runData` on a fresh checkout or after changing generation inputs, then inspect the affected files and exercise the consuming feature. |
 
-For a change spanning repositories, use `-PdevMods=all` with the chosen target's `runGameTestServer` task. Exercise the saved world and player through `.\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all`. See the [local checkout and version setup](README.md#combined-development).
+For a change spanning repositories, use `-PdevMods=all` with the chosen target's `runGameTestServer` task. Exercise the saved world and player through `.\scripts\test_dev_world.ps1 -Target 26.3 -Scenario companions -DevMods all`. See the [local checkout and version setup](DEVELOPMENT.md#combined-development).
 
-Reserve [headless checks for all targets](README.md#build--run) for an explicit wider pass. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
+Reserve [headless checks for all targets](DEVELOPMENT.md#build--run) for an explicit wider pass. Run independent client scenarios concurrently when their outputs and game directories are isolated. Keep save/rejoin phases in order. Use `.\scripts\test_dev_world.ps1 -All` with the appropriate `-Target` and `-Loader` for a release, a shared client change that affects every scenario, or an explicit full pass. After fixing a failure, rerun the failed or affected checks. Report what actually ran.
 
 GitHub Actions generates data and packages all ten targets on pushes and pull requests. Ready-for-review PRs, pushes and manual Build workflow runs also exercise the headless suite and client startup. Keep an active iteration in a draft PR if it needs only packaging and unit checks.
 
-- Register headless gameplay checks in `test/FloraFaunaGameTests.java`. For player input, screens, persistence across restarts or rendering, use the applicable [client playtest](README.md#automated-client-playtests). The scenarios live in `src/playtest/java/`. Run them against a closed dev save; the runner creates its own copies and writes logs and screenshots under `versions/<target>/.tmp/world-playtests/`.
+- Register headless gameplay checks in `test/FloraFaunaGameTests.java`. For player input, screens, persistence across restarts or rendering, use the applicable [client playtest](DEVELOPMENT.md#automated-client-playtests). The scenarios live in `src/playtest/java/`. Run them against a closed dev save; the runner creates its own copies and writes logs and screenshots under `versions/<target>/.tmp/world-playtests/`.
 - Use IntelliJ IDEA for interactive Run/Debug. Open the individual checkout as a Gradle project with JDK 25 and sync it. When the IntelliJ integration is available, select the matching open project and use its named `Client` or `GameTestServer` configuration. For unattended checks use that checkout's wrapper. Keep the developer's other open projects available.
 - Run independent builds, GameTests and in-process client scenarios concurrently. Separate worktrees isolate Gradle outputs. For a composite build, account for writes in each included source checkout. Give simultaneous games separate saves, run directories and ports. A scripted click or framebuffer capture can run in parallel. Reserve desktop input or foreground focus for the steps that actually use it.
 - Keep the shared dev-world template for deliberate template edits. The save and sync helpers replace worlds; use the disposable client playtests for automated verification.
