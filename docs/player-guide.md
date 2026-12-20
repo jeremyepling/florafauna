@@ -4,9 +4,9 @@
 
 Look for one of five Resonant Blooms within 100 blocks of world spawn in a new Overworld. These starter flowers appear only once. You can also find wild blooms in plains and forests. Break it, eat one pollen, and use the other with an oak plank and white wool to craft a Cocoon Chamber. Eating pollen a friend harvested also counts as first contact. Choose **Bind** at the chamber. [Symbiote progression guide](../src/main/java/net/j40climb/florafauna/common/symbiote/README.md)
 
-**Minecraft Java 1.21.1, 26.1.2, 26.3, 26.4 and 26.4.1** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API.
+**Minecraft Java 1.21.1, 26.1.2, 26.3, 26.4.1** on Fabric or NeoForge. Install the jar for your game version and loader. Fabric also needs Fabric API.
 
-Minecraft 26.4 and 26.4.1 both use Fabric Loader `0.20.1` with Fabric API `0.170.0+26.4.1`. NeoForge builds use `26.4.0.34-beta` for Minecraft 26.4 and `26.4.1.3-beta` for 26.4.1.
+Minecraft 26.4.1 uses Fabric Loader `0.20.1` with Fabric API `0.170.0+26.4.1`. NeoForge builds use `26.4.1.3-beta` for 26.4.1.
 
 ## Craft living automation
 

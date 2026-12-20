@@ -19,7 +19,7 @@ Read the [FloraFauna agent guide](AGENTS.md) in the active checkout. It covers r
 
 ### Build & Run
 
-Maintain Minecraft 1.21.1, 26.1.2, 26.3, 26.4 and 26.4.1 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all targets before merging. Stonecutter defaults to editing 26.1.2 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. The 1.21.1 targets use Java 21 and the 26.x targets use Java 25. Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
+Maintain Minecraft 1.21.1, 26.1.2, 26.3, 26.4.1 together on `main`, with Fabric and NeoForge builds for each. Start feature branches from `main`, edit shared gameplay once, and test all targets before merging. Stonecutter defaults to editing 26.1.2 NeoForge. Use target-specific code or resources where Minecraft or loader APIs differ. The 1.21.1 targets use Java 21 and the 26.x targets use Java 25. Fabric uses Loom and NeoForge uses ModDevGradle. Exact dependencies live in `versions/<minecraft-version>-<loader>/gradle.properties` and the loader build scripts.
 
 To build one JAR, generate that target's data first, then package it in a second invocation.
 

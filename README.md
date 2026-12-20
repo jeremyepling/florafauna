@@ -29,7 +29,7 @@ Death weakens your symbiote and temporarily strips away your abilities. Follow t
 
 ## Installation
 
-**Minecraft Java Edition** · Fabric and NeoForge · **1.21.1, 26.1.2, 26.3, 26.4, 26.4.1**
+**Minecraft Java Edition** · Fabric and NeoForge · **1.21.1, 26.1.2, 26.3, 26.4.1**
 
 Install the matching FloraFauna jar on the client and server. Fabric also requires Fabric API.
 
