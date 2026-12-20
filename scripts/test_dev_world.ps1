@@ -15,6 +15,8 @@ param(
     [string]$SourceWorld,
     [switch]$Offline,
     [switch]$PrepareOnly,
+    [switch]$SkipData,
+    [ref]$OutputRoot,
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4.1')][string]$Target = '26.3',
     [ValidateSet('neoforge', 'fabric')][string]$Loader = 'fabric'
 )
@@ -37,6 +39,7 @@ $optionsTemplate = Join-Path $checkout 'dev/options-template.txt'
 if ($Target -eq '26.3') { $optionsTemplate = Join-Path $checkout "versions/$Target-neoforge/dev/options-template.txt" }
 $runId = [guid]::NewGuid().ToString('N')
 $runRoot = Join-Path $targetDir ".tmp/world-playtests/$runId"
+if ($OutputRoot) { $OutputRoot.Value = $runRoot }
 if (!$SourceWorld -or [IO.Path]::GetExtension($SourceWorld) -eq '.zip') {
     $resolver = $null
     for ($directory = Get-Item -LiteralPath $checkout; $directory; $directory = $directory.Parent) {
@@ -122,8 +125,13 @@ try {
         return
     }
 
-    & .\gradlew.bat @options ":${project}:runData" *> (Join-Path $runRoot 'datagen.log')
-    if ($LASTEXITCODE -ne 0) { throw "Data generation failed. See $runRoot/datagen.log" }
+    if (!$SkipData) {
+        & .\gradlew.bat @options ":${project}:runData" *> (Join-Path $runRoot 'datagen.log')
+        if ($LASTEXITCODE -ne 0) { throw "Data generation failed. See $runRoot/datagen.log" }
+    } elseif ($Loader -eq 'fabric') {
+        # The integration runner prepared these resources under the same four checkout locks.
+        $options += '-x', ":$Target-neoforge:runData"
+    }
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name

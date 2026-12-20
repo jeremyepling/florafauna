@@ -46,13 +46,19 @@ final class CompanionsPlaytest {
 
     static void steps(Playtest test, int phase) {
         test.client("Load all four separate mods", mc -> {
-            for (String id : new String[]{"florafauna", "hammer", "frenchies", "builders_workshop"}) {
-                //? if neoforge {
-                Playtest.require(ModList.get().isLoaded(id), "Missing mod " + id);
-                //?} else {
-                /*Playtest.require(FabricLoader.getInstance().isModLoaded(id), "Missing mod " + id);
-                *///?}
+            //? if neoforge {
+            var mods = ModList.get();
+            for (String id : new String[]{"minecraft", "neoforge", "hammer", "builders_workshop", "florafauna", "frenchies"}) {
+                var version = mods.getModContainerById(id).orElseThrow().getModInfo().getVersion();
+                com.mojang.logging.LogUtils.getLogger().info("PLAYTEST_PROVIDER {} {}", id, version);
             }
+            //?} else {
+            /*var mods = FabricLoader.getInstance();
+            for (String id : new String[]{"minecraft", "fabricloader", "hammer", "builders_workshop", "florafauna", "frenchies"}) {
+                var version = mods.getModContainer(id).orElseThrow().getMetadata().getVersion();
+                com.mojang.logging.LogUtils.getLogger().info("PLAYTEST_PROVIDER {} {}", id, version.getFriendlyString());
+            }
+            *///?}
         });
         if (phase == 1) {
             test.server("Equip the Hammer and symbiote, store a Mallet and tame a Frenchie", player -> {
@@ -87,7 +93,8 @@ final class CompanionsPlaytest {
                 && mc.player.getMainHandItem().getCount() == 1
                 && mc.player.getOffhandItem().is(BuiltInRegistries.ITEM.getOptional(CORE_ITEM).orElseThrow())
                 && mc.player.getOffhandItem().getCount() == 1
-                && mc.level.getEntity(DOG) instanceof TamableAnimal dog && dog.isOwnedBy(mc.player));
+                && mc.level.getEntity(DOG) instanceof TamableAnimal dog && dog.isOwnedBy(mc.player)
+                && FRENCHIE.equals(BuiltInRegistries.ENTITY_TYPE.getKey(dog.getType())));
         if (phase == 1) {
             test.awaitClient("Receive the stone in the shared world", mc -> mc.level.getBlockState(STONE).is(Blocks.STONE));
             test.client("Strike the stone with the standalone Hammer", mc ->
@@ -98,7 +105,8 @@ final class CompanionsPlaytest {
                 && isFixtureMallet(p.getInventory().getItem(MALLET_SLOT))
                 && p.getOffhandItem().is(BuiltInRegistries.ITEM.getOptional(CORE_ITEM).orElseThrow())
                 && p.getOffhandItem().getCount() == 1
-                && p.level().getEntity(DOG) instanceof TamableAnimal dog && dog.isOwnedBy(p));
+                && p.level().getEntity(DOG) instanceof TamableAnimal dog && dog.isOwnedBy(p)
+                && FRENCHIE.equals(BuiltInRegistries.ENTITY_TYPE.getKey(dog.getType())));
         if (phase == 1) {
             test.client("Verify Forged Hammer diagnostics hide the locked abilities", mc -> {
                 Playtest.require(hasStage(mc.player.getMainHandItem(), stageComponent(), "forged"), "Fresh Hammer was not Forged");
