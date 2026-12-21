@@ -25,7 +25,7 @@ $WorkshopDir = (Resolve-Path -LiteralPath $WorkshopDir).Path
 $Workspace = (Resolve-Path -LiteralPath $Workspace).Path
 $EvidencePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($EvidencePath)
 if ($CoreDir -ne (Split-Path $PSScriptRoot -Parent)) { throw 'Invoke the script from the chosen FloraFauna checkout.' }
-$roots = [ordered]@{florafauna=$CoreDir; hammer=$HammerDir; builders_workshop=$WorkshopDir; frenchies=$FrenchiesDir}
+$roots = [ordered]@{florafauna=$CoreDir; hammer=$HammerDir; block_and_brush=$WorkshopDir; frenchies=$FrenchiesDir}
 $selected = if ($Scenario -eq 'all') { 'companions','shared-wheels' } else { $Scenario }
 $report = [ordered]@{minecraft=$Target; loader=$Loader; status='failed'; scenarios=[ordered]@{}; preparationLogs=@()}
 $versions = @{}
@@ -111,10 +111,10 @@ function Invoke-IntegrationCase($name) {
             Test-IntegrationPhase $case $name 2 "$output/companions"
         } else {
             $jars = @{}
-            foreach ($id in 'florafauna','builders_workshop','frenchies') {
+            foreach ($id in 'florafauna','block_and_brush','frenchies') {
                 $jars[$id] = (Get-Item -LiteralPath "$distribution/$id-$TargetProject-$($versions[$id]).jar").FullName
             }
-            & "$HammerDir/scripts/test_hammer.ps1" @options -WorkshopJar $jars.builders_workshop -ExtraModJar @($jars.florafauna,$jars.frenchies)
+            & "$HammerDir/scripts/test_hammer.ps1" @options -WorkshopJar $jars.block_and_brush -ExtraModJar @($jars.florafauna,$jars.frenchies)
             Test-IntegrationPhase $case $name 1 "$output/hammer"
         }
         $case.status = 'passed'

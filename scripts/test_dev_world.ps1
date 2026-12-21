@@ -52,8 +52,8 @@ if (!$SourceWorld -or [IO.Path]::GetExtension($SourceWorld) -eq '.zip') {
     if ($resolver) {
         $fieldDayMods = @('florafauna')
         $fieldDayMods += switch ($DevMods) {
-            'all' { 'builders_workshop'; 'frenchies'; 'hammer' }
-            'builders-workshop' { 'builders_workshop' }
+            'all' { 'block_and_brush'; 'frenchies'; 'hammer' }
+            'builders-workshop' { 'block_and_brush' }
             'frenchies' { 'frenchies' }
             'hammer' { 'hammer' }
         }

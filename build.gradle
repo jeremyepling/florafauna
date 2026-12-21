@@ -174,7 +174,7 @@ neoForge {
                 programArguments.addAll '--report', 'gametest.xml'
                 systemProperty 'florafauna.gameTestXmlReport', 'true'
             }
-            systemProperty 'neoforge.enabledGameTestNamespaces', ([project.mod_id] + companionNames.collect { it.replace('-', '_') }).join(',')
+            systemProperty 'neoforge.enabledGameTestNamespaces', ([project.mod_id] + companionNames.collect { gradle.ext.companionIds[it] }).join(',')
             def selector = providers.gradleProperty('gameTestFilter').orNull
             if (selector != null) {
                 if (!(selector ==~ /[a-z0-9_.*?-]+:[a-z0-9_.*?\/-]+/)) {

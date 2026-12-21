@@ -34,9 +34,9 @@ import java.util.UUID;
 /** Verifies the separately packaged mods through Minecraft's registries and the saved world. */
 final class CompanionsPlaytest {
     private static final Identifier HAMMER = Identifier.fromNamespaceAndPath("hammer", "hammer");
-    private static final Identifier MALLET = Identifier.fromNamespaceAndPath("builders_workshop", "mallet");
+    private static final Identifier MALLET = Identifier.fromNamespaceAndPath("block_and_brush", "mallet");
     private static final int MALLET_SLOT = 9; // First inventory slot outside the hotbar.
-    private static final Component MALLET_NAME = Component.literal("Workshop Mallet");
+    private static final Component MALLET_NAME = Component.literal("Block & Brush Mallet");
     private static final Identifier FRENCHIE = Identifier.fromNamespaceAndPath("frenchies", "frenchie");
     private static final Identifier CORE_ITEM = Identifier.fromNamespaceAndPath("florafauna", "dormant_symbiote");
     private static final Identifier HAMMER_STAGE = Identifier.fromNamespaceAndPath("hammer", "hammer_stage");
@@ -48,20 +48,20 @@ final class CompanionsPlaytest {
         test.client("Load all four separate mods", mc -> {
             //? if neoforge {
             var mods = ModList.get();
-            for (String id : new String[]{"minecraft", "neoforge", "hammer", "builders_workshop", "florafauna", "frenchies"}) {
+            for (String id : new String[]{"minecraft", "neoforge", "hammer", "block_and_brush", "florafauna", "frenchies"}) {
                 var version = mods.getModContainerById(id).orElseThrow().getModInfo().getVersion();
                 com.mojang.logging.LogUtils.getLogger().info("PLAYTEST_PROVIDER {} {}", id, version);
             }
             //?} else {
             /*var mods = FabricLoader.getInstance();
-            for (String id : new String[]{"minecraft", "fabricloader", "hammer", "builders_workshop", "florafauna", "frenchies"}) {
+            for (String id : new String[]{"minecraft", "fabricloader", "hammer", "block_and_brush", "florafauna", "frenchies"}) {
                 var version = mods.getModContainer(id).orElseThrow().getMetadata().getVersion();
                 com.mojang.logging.LogUtils.getLogger().info("PLAYTEST_PROVIDER {} {}", id, version.getFriendlyString());
             }
             *///?}
         });
         if (phase == 1) {
-            test.server("Check Workshop commands and Frenchies content without external providers", player -> {
+            test.server("Check Block & Brush commands and Frenchies content without external providers", player -> {
                 var server = player.level().getServer();
                 //? if >=26.4 {
                 /*var source = net.minecraft.commands.ParseContext.of(player);

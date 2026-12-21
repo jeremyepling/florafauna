@@ -43,9 +43,9 @@ For a shorter iteration, `:<target>:check` runs unit and compilation checks. Use
 
 ### Combined development
 
-FloraFauna, Hammer, Frenchies and [Builder’s Workshop](https://github.com/jeremyepling/builders-workshop) can each run on their own. To play or develop with them together, choose the mods for a particular Minecraft version. A Stonecutter companion checkout supplies both targets. [Hammer source and tests](https://github.com/jeremyepling/hammer) · [Frenchies source and tests](https://github.com/jeremyepling/frenchies)
+FloraFauna, Hammer, Frenchies and [Block & Brush](https://github.com/jeremyepling/block-and-brush) can each run on their own. To play or develop with them together, choose the mods for a particular Minecraft version. A Stonecutter companion checkout supplies both targets. [Hammer source and tests](https://github.com/jeremyepling/hammer) · [Frenchies source and tests](https://github.com/jeremyepling/frenchies)
 
-Use `florafauna/main`, `hammer/main`, `builders-workshop/main` and `frenchies/main` in the grouped workspace, or place the four repositories side by side. Gradle selects the companion subproject matching the core task's Minecraft version and loader. For older NeoForge-only companion checkouts, the grouped layout also supports `hammer/26.3` and `frenchies/26.3`.
+Use `florafauna/main`, `hammer/main`, `builders-workshop/main` and `frenchies/main` in the grouped workspace, or place the four repositories side by side with Block & Brush cloned as `block-and-brush`. Gradle selects the companion subproject matching the core task's Minecraft version and loader. For older NeoForge-only companion checkouts, the grouped layout also supports `hammer/26.3` and `frenchies/26.3`.
 
 Select `none` (the default), `hammer`, `frenchies`, `builders-workshop` or `all` with `-PdevMods`. Gradle builds the selected local companions and adds their jars to the run. On a fresh checkout, generate the core data for each target you plan to use.
 
