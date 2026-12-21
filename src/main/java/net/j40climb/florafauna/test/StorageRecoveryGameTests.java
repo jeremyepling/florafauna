@@ -1,5 +1,6 @@
 package net.j40climb.florafauna.test;
 
+import com.mojang.logging.LogUtils;
 import net.j40climb.florafauna.Config;
 import net.j40climb.florafauna.common.block.cocoonchamber.CocoonRespawnHandler;
 import net.j40climb.florafauna.common.block.containmentchamber.ContainmentChamberBlockEntity;
@@ -29,6 +30,7 @@ import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -347,6 +349,12 @@ final class StorageRecoveryGameTests {
         h.succeed();
     }
 
+    private static String intakeDrop(ItemEntity drop) {
+        var stack = drop.getItem();
+        return "#" + drop.getId() + " " + BuiltInRegistries.ITEM.getKey(stack.getItem())
+                + " x" + stack.getCount() + " at " + drop.position();
+    }
+
     private static void intakeBudgets(GameTestHelper h) {
         h.setBlock(CENTER, FloraFaunaRegistry.ITEM_INPUT.get());
         h.setBlock(CENTER.east(), FloraFaunaRegistry.STORAGE_ANCHOR.get());
@@ -358,6 +366,22 @@ final class StorageRecoveryGameTests {
         anchor.linkContainer(chest.getBlockPos());
         input.getBuffer().add(new ItemStack(Items.COBBLESTONE, 64));
         var drop = loose(h, input.getBlockPos(), new ItemStack(Items.IRON_INGOT, 64));
+        var buffer = input.getBuffer();
+        var area = new AABB(input.getBlockPos()).inflate(Config.collectRadius);
+        var nearby = h.getLevel().getEntitiesOfClass(ItemEntity.class, area);
+        // Preserve scan order and snapshot counts before the collector mutates the entities.
+        var before = nearby.stream().map(StorageRecoveryGameTests::intakeDrop).toList();
+        boolean initiallyClaimed = AttachmentAccess.has(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA)
+                && AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed();
+        LogUtils.getLogger().info("intake_budgets tick={} radius={} source={} uuid={} claimed={} delay={} before={}",
+                h.getLevel().getGameTime(), Config.collectRadius, intakeDrop(drop), drop.getUUID(),
+                initiallyClaimed, drop.hasPickUpDelay(), before);
+        require(h, nearby.contains(drop) && drop.isAlive() && !initiallyClaimed && !drop.hasPickUpDelay()
+                        && ItemStack.matches(drop.getItem(), new ItemStack(Items.IRON_INGOT, 64)),
+                "Expected 64 collectible iron ingots in the intake scan");
+        require(h, chest.isEmpty() && buffer.getTotalItemCount() == 64
+                        && ItemStack.matches(buffer.getStack(0), new ItemStack(Items.COBBLESTONE, 64)),
+                "Expected an empty chest and only 64 cobblestone in the intake");
         int oldTransfer = Config.maxItemsPerTransferTick;
         int oldCollect = Config.maxItemsPerCollect;
         try {
@@ -368,13 +392,24 @@ final class StorageRecoveryGameTests {
             Config.maxItemsPerTransferTick = oldTransfer;
             Config.maxItemsPerCollect = oldCollect;
         }
-        require(h, input.getBuffer().getStack(0).getCount() == 63 && chest.countItem(Items.COBBLESTONE) == 1,
-                "Transfer exceeded the one-item budget");
-        require(h, ItemStack.matches(input.getBuffer().getStack(1), new ItemStack(Items.IRON_INGOT, 3))
-                        && !AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed(),
-                "Collection did not immediately commit exactly three ingots");
-        require(h, drop.isAlive() && drop.getItem().getCount() == 61 && !drop.hasPickUpDelay(),
-                "Capped claim lost its unclaimed remainder");
+        boolean claimed = AttachmentAccess.get(drop, FloraFaunaRegistry.CLAIMED_ITEM_DATA).claimed();
+        var after = h.getLevel().getEntitiesOfClass(ItemEntity.class, area).stream()
+                .map(StorageRecoveryGameTests::intakeDrop).toList();
+        int chestTotal = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) chestTotal += chest.getItem(i).getCount();
+        LogUtils.getLogger().info("intake_budgets tick={} buffer={} chestCobble={} chestTotal={} source={} alive={} claimed={} delay={} after={}",
+                h.getLevel().getGameTime(), buffer.getContentsForDrop(), chest.countItem(Items.COBBLESTONE),
+                chestTotal, intakeDrop(drop), drop.isAlive(), claimed, drop.hasPickUpDelay(), after);
+        require(h, ItemStack.matches(buffer.getStack(0), new ItemStack(Items.COBBLESTONE, 63))
+                        && chest.countItem(Items.COBBLESTONE) == 1 && chestTotal == 1,
+                "Expected 63 cobblestone in the intake and one in the chest");
+        require(h, ItemStack.matches(buffer.getStack(1), new ItemStack(Items.IRON_INGOT, 3)),
+                "Expected three ingots immediately in slot 1, got " + buffer.getContentsForDrop());
+        require(h, !claimed, "Intake retained a claim on the source ingots");
+        require(h, drop.isAlive() && ItemStack.matches(drop.getItem(), new ItemStack(Items.IRON_INGOT, 61)),
+                "Expected 61 loose ingots on the original source, got " + intakeDrop(drop));
+        require(h, !drop.hasPickUpDelay(), "Intake left the source ingots on pickup delay");
+        require(h, buffer.getTotalItemCount() == 66, "Unexpected extra items in the intake");
         h.succeed();
     }
 
