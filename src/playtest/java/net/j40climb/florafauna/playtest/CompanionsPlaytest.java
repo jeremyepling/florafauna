@@ -2,7 +2,6 @@ package net.j40climb.florafauna.playtest;
 
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
-import net.j40climb.florafauna.common.block.wood.WoodType;
 import net.j40climb.florafauna.debug.DebugOverlay;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
@@ -161,9 +160,10 @@ final class CompanionsPlaytest {
             requireDiagnostics(lines, "Mining:", "Tool Config:", "Lightning:", "Teleport:", "Throw:", "  return=");
         });
         if (phase == 1) {
-            var wood = WoodType.DRIFTWOOD.getBlockSet();
-            checkStripping(test, STONE.west(), wood.log().get().defaultBlockState(), wood.strippedLog().get().defaultBlockState(), Direction.Axis.X);
-            checkStripping(test, STONE.east(), wood.wood().get().defaultBlockState(), wood.strippedWood().get().defaultBlockState(), Direction.Axis.Z);
+            checkStripping(test, STONE.west(), Blocks.OAK_LOG.defaultBlockState(),
+                    Blocks.STRIPPED_OAK_LOG.defaultBlockState(), Direction.Axis.X);
+            checkStripping(test, STONE.east(), Blocks.OAK_WOOD.defaultBlockState(),
+                    Blocks.STRIPPED_OAK_WOOD.defaultBlockState(), Direction.Axis.Z);
         }
         if (phase == 2) {
             test.client("Face the Frenchie with the Hammer and symbiote equipped", mc ->
@@ -203,11 +203,11 @@ final class CompanionsPlaytest {
     private static void checkStripping(Playtest test, BlockPos pos, BlockState input, BlockState stripped, Direction.Axis axis) {
         var before = input.setValue(RotatedPillarBlock.AXIS, axis);
         var after = stripped.setValue(RotatedPillarBlock.AXIS, axis);
-        test.server("Place core driftwood along " + axis, p -> p.level().setBlockAndUpdate(pos, before));
-        test.awaitClient("Receive the driftwood fixture", mc -> mc.level.getBlockState(pos).equals(before));
-        test.client("Use the standalone Hammer on core driftwood", mc ->
+        test.server("Place " + input.getBlock() + " along " + axis, p -> p.level().setBlockAndUpdate(pos, before));
+        test.awaitClient("Receive " + input.getBlock() + " along " + axis, mc -> mc.level.getBlockState(pos).equals(before));
+        test.client("Use the standalone Hammer on " + input.getBlock(), mc ->
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
-        test.awaitServer("Preserve the driftwood axis after stripping", p -> p.level().getBlockState(pos).equals(after));
+        test.awaitServer("Confirm " + stripped.getBlock() + " retains axis " + axis, p -> p.level().getBlockState(pos).equals(after));
     }
 }

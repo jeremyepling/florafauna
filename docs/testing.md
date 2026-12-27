@@ -10,7 +10,7 @@ Run one Minecraft and loader pair at a time with Java 25 for Gradle. Keep Java 2
 
 This command locks the four checkouts and runs hidden clients through the installed workspace guard. Do not wrap it in a second checkout lock. The dedicated server uses the existing accepted Field Day EULA for the loader and closes after creating a fresh superflat world. Each fixture places its own plot in a private copy. No station layout or manual save is needed. Pass `-PrepareOnly` to check headless preparation, or `-Offline` to use cached dependencies.
 
-The default runs both cases. `-Scenario companions` checks the Forged and Tempest debug lines, stripping driftwood, and the mined block, named tools, symbiote and owned dog across a restart. `-Scenario shared-wheels` uses Hammer's client with the three other jars assembled by this checkout. It checks that the original C hold expires on a tool swap, and a fresh Mallet click selects Roof. A pass requires the hidden guard, matching Minecraft, loader and mod versions and each phase's own result and completion record. The JSON links each case to its log files.
+The default runs both cases. `-Scenario companions` checks the Forged and Tempest debug lines, stripping an oak log on the X axis and oak wood on the Z axis without changing either axis, and the mined block, named tools, symbiote and owned dog across a restart. `-Scenario shared-wheels` uses Hammer's client with the three other jars assembled by this checkout. It checks that the original C hold expires on a tool swap, and a fresh Mallet click selects Roof. A pass requires the hidden guard, matching Minecraft, loader and mod versions and each phase's own result and completion record. The JSON links each case to its log files.
 
 ## Individual scenarios
 

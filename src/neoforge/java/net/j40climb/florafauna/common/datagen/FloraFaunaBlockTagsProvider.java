@@ -2,13 +2,10 @@
 /*package net.j40climb.florafauna.common.datagen;
 
 import net.j40climb.florafauna.FloraFauna;
-import net.j40climb.florafauna.common.block.wood.WoodType;
-import net.j40climb.florafauna.common.block.wood.WoodBlockSet;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.j40climb.florafauna.setup.FloraFaunaTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.references.BlockIds;
 import net.minecraft.references.BlockItemId;
@@ -139,54 +136,6 @@ public class FloraFaunaBlockTagsProvider extends BlockTagsProvider {
                 .add(FloraFaunaRegistry.ITEM_INPUT.key())
                 .add(FloraFaunaRegistry.MOB_INPUT.key())
                 .add(FloraFaunaRegistry.MOB_OUTPUT.key());
-
-        // Wood blocks - add to appropriate tags
-        for (WoodType woodType : WoodType.values()) {
-            WoodBlockSet wood = woodType.getBlockSet();
-
-            // Logs tag (used for smelting to charcoal, etc.)
-            this.tag(BlockTags.LOGS)
-                    .add(wood.log().key())
-                    .add(wood.strippedLog().key())
-                    .add(wood.wood().key())
-                    .add(wood.strippedWood().key());
-
-            // Logs that burn (for fire spreading)
-            this.tag(BlockItemTags.LOGS_THAT_BURN.block())
-                    .add(wood.log().key())
-                    .add(wood.strippedLog().key())
-                    .add(wood.wood().key())
-                    .add(wood.strippedWood().key());
-
-            // Planks tag
-            this.tag(BlockTags.PLANKS)
-                    .add(wood.planks().key());
-
-            // Slabs tag
-            this.tag(BlockTags.WOODEN_SLABS)
-                    .add(wood.slab().key());
-
-            // Fences tag
-            this.tag(BlockTags.WOODEN_FENCES)
-                    .add(wood.fence().key());
-            this.tag(BlockTags.FENCES)
-                    .add(wood.fence().key());
-
-            // Fence gates tag
-            this.tag(BlockTags.FENCE_GATES)
-                    .add(wood.fenceGate().key());
-
-            // Mineable with axe
-            this.tag(BlockTags.MINEABLE_WITH_AXE)
-                    .add(wood.log().key())
-                    .add(wood.strippedLog().key())
-                    .add(wood.wood().key())
-                    .add(wood.strippedWood().key())
-                    .add(wood.planks().key())
-                    .add(wood.slab().key())
-                    .add(wood.fence().key())
-                    .add(wood.fenceGate().key());
-        }
     }
 }
 *///?}

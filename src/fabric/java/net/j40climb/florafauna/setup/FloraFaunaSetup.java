@@ -20,8 +20,6 @@ import net.j40climb.florafauna.common.block.cocoonchamber.networking.OpenCocoonS
 import net.j40climb.florafauna.common.block.iteminput.rootiteminput.networking.ItemInputAnimationPayload;
 import net.j40climb.florafauna.common.block.mininganchor.networking.AnchorFillStatePayload;
 import net.j40climb.florafauna.common.block.mobbarrier.networking.UpdateMobBarrierConfigPayload;
-import net.j40climb.florafauna.common.block.wood.WoodBlockSet;
-import net.j40climb.florafauna.common.block.wood.WoodType;
 import net.j40climb.florafauna.common.entity.gecko.GeckoEntity;
 import net.j40climb.florafauna.common.entity.lizard.LizardEntity;
 import net.j40climb.florafauna.common.symbiote.abilities.DashPayload;

@@ -24,7 +24,6 @@ public class FloraFaunaDataGenerators {
         generator.addProvider(true, new LootTableProvider(packOutput, Collections.emptySet(),
                 List.of(new LootTableProvider.SubProviderEntry(FloraFaunaBlockLootTableProvider::new, LootContextParamSets.BLOCK)), lookupProvider));
         generator.addProvider(true, new FloraFaunaBlockTagsProvider(packOutput, lookupProvider));
-        generator.addProvider(true, new FloraFaunaItemTagsProvider(packOutput, lookupProvider));
         generator.addProvider(true, new FloraFaunaEntityTypeTagsProvider(packOutput, lookupProvider));
         generator.addProvider(true, new FloraFaunaRecipeProvider(packOutput, lookupProvider));
     }
@@ -38,7 +37,6 @@ public class FloraFaunaDataGenerators {
         generator.addProvider(true , new LootTableProvider(packOutput, Collections.emptySet(),
                 List.of(new LootTableProvider.SubProviderEntry(FloraFaunaBlockLootTableProvider::new, LootContextParamSets.BLOCK)), lookupProvider));
         generator.addProvider(true, new FloraFaunaBlockTagsProvider(packOutput, lookupProvider));
-        generator.addProvider(true, new FloraFaunaItemTagsProvider(packOutput, lookupProvider));
         generator.addProvider(true, new FloraFaunaEntityTypeTagsProvider(packOutput, lookupProvider));
         generator.addProvider(true, new FloraFaunaRecipeProvider(packOutput, lookupProvider));
     }

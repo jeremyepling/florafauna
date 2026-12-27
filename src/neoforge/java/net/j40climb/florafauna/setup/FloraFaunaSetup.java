@@ -7,8 +7,6 @@ import net.j40climb.florafauna.common.block.cocoonchamber.networking.OpenCocoonS
 import net.j40climb.florafauna.common.block.iteminput.rootiteminput.networking.ItemInputAnimationPayload;
 import net.j40climb.florafauna.common.block.mininganchor.networking.AnchorFillStatePayload;
 import net.j40climb.florafauna.common.block.mobbarrier.networking.UpdateMobBarrierConfigPayload;
-import net.j40climb.florafauna.common.block.wood.WoodBlockSet;
-import net.j40climb.florafauna.common.block.wood.WoodType;
 import net.j40climb.florafauna.common.symbiote.abilities.DashPayload;
 import net.j40climb.florafauna.common.symbiote.dialogue.SymbioteDialogueLoader;
 import net.j40climb.florafauna.dev.DevPlotCommands;

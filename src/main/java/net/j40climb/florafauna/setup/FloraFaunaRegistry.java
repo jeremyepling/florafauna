@@ -47,7 +47,6 @@ import net.j40climb.florafauna.common.block.iteminput.rootiteminput.ItemInputBlo
 import net.j40climb.florafauna.common.block.iteminput.rootiteminput.ItemInputBlockEntity;
 import net.j40climb.florafauna.common.block.iteminput.storageanchor.StorageAnchorBlock;
 import net.j40climb.florafauna.common.block.iteminput.storageanchor.StorageAnchorBlockEntity;
-import net.j40climb.florafauna.common.block.wood.WoodType;
 import net.j40climb.florafauna.common.entity.gecko.GeckoEntity;
 import net.j40climb.florafauna.common.entity.lizard.LizardEntity;
 import net.j40climb.florafauna.common.symbiote.data.PlayerSymbioteData;
@@ -293,10 +292,6 @@ public class FloraFaunaRegistry {
     // Separate item registration for ferric poppy (for use in goals)
     public static final Supplier<Item> FERRIC_POPPY_ITEM = ITEMS.registerItem("ferric_poppy_item",
             Item::new);
-
-    // Wood blocks registered via ModWoodType enum
-    static { registerWoodTypes(); }
-    private static void registerWoodTypes() { WoodType.values(); }
 
     // ==================== ENTITIES ====================
     // NOTE: Entities must be declared before spawn eggs to avoid forward reference errors

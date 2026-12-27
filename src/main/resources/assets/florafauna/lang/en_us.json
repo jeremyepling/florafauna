@@ -160,15 +160,6 @@
   "command.florafauna.mininganchor.pod_failed": "Could not spawn pod (max reached or no space)",
   "command.florafauna.mininganchor.status": "Storage: %s/%s items | Pods: %s | State: %s",
 
-  "block.florafauna.driftwood_log": "Driftwood Log",
-  "block.florafauna.stripped_driftwood_log": "Stripped Driftwood Log",
-  "block.florafauna.driftwood_wood": "Driftwood Wood",
-  "block.florafauna.stripped_driftwood_wood": "Stripped Driftwood Wood",
-  "block.florafauna.driftwood_planks": "Driftwood Planks",
-  "block.florafauna.driftwood_slab": "Driftwood Slab",
-  "block.florafauna.driftwood_fence": "Driftwood Fence",
-  "block.florafauna.driftwood_fence_gate": "Driftwood Fence Gate",
-
   "command.florafauna.symbiote.header": "Symbiote Data",
   "command.florafauna.symbiote.player_only": "This command can only be run by a player!",
   "command.florafauna.symbiote.bonded": "Bonded",

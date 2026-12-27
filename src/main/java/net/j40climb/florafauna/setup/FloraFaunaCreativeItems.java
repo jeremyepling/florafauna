@@ -1,7 +1,5 @@
 package net.j40climb.florafauna.setup;
 
-import net.j40climb.florafauna.common.block.wood.WoodBlockSet;
-import net.j40climb.florafauna.common.block.wood.WoodType;
 import net.minecraft.world.item.CreativeModeTab;
 
 /** The same discoverable content and order on every loader. */
@@ -45,19 +43,5 @@ public final class FloraFaunaCreativeItems {
         // Iron Garden System blocks
         output.accept(FloraFaunaRegistry.FERRIC_POPPY.get());
         output.accept(FloraFaunaRegistry.FERRIC_POPPY_ITEM.get());
-
-        // Wood blocks - iterates through all wood types
-        for (WoodType woodType : WoodType.values()) {
-            WoodBlockSet wood = woodType.getBlockSet();
-            output.accept(wood.log().get());
-            output.accept(wood.strippedLog().get());
-            output.accept(wood.wood().get());
-            output.accept(wood.strippedWood().get());
-            output.accept(wood.planks().get());
-            output.accept(wood.slab().get());
-            output.accept(wood.fence().get());
-            output.accept(wood.fenceGate().get());
-        }
-
     }
 }

@@ -1,14 +1,11 @@
 package net.j40climb.florafauna.common.datagen;
 
 import net.j40climb.florafauna.FloraFauna;
-import net.j40climb.florafauna.common.block.wood.WoodType;
-import net.j40climb.florafauna.common.block.wood.WoodBlockSet;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
 import net.minecraft.client.data.models.model.ModelTemplates;
-import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.core.Holder;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.Item;
@@ -47,41 +44,6 @@ public class FloraFaunaModelProvider extends ModelProvider {
         // Item Input System blocks
         blockModels.createTrivialCube(FloraFaunaRegistry.STORAGE_ANCHOR.get());
         // ROOT_ITEM_INPUT has STATE property - all assets manually defined in resources
-
-        // Wood blocks
-        registerGeneratedWoodSetModels(blockModels);
-    }
-
-    private static void registerGeneratedWoodSetModels(BlockModelGenerators blockModels) {
-        // Wood blocks - iterate through all wood types
-        for (WoodType woodType : WoodType.values()) {
-            WoodBlockSet wood = woodType.getBlockSet();
-
-            // Logs use log column model (expects {name}.png for side, {name}_top.png for ends)
-            blockModels.createRotatedPillarWithHorizontalVariant(
-                    wood.log().get(),
-                    TexturedModel.COLUMN_ALT,
-                    TexturedModel.COLUMN_HORIZONTAL_ALT
-            );
-            blockModels.createRotatedPillarWithHorizontalVariant(
-                    wood.strippedLog().get(),
-                    TexturedModel.COLUMN_ALT,
-                    TexturedModel.COLUMN_HORIZONTAL_ALT
-            );
-
-            // Wood blocks use log side texture on all faces
-            blockModels.woodProvider(wood.log().get()).wood(wood.wood().get());
-            blockModels.woodProvider(wood.strippedLog().get()).wood(wood.strippedWood().get());
-
-            // Planks use simple cube
-            blockModels.createTrivialCube(wood.planks().get());
-
-            // Slab, fence, fence gate derive from planks using family pattern
-            blockModels.familyWithExistingFullBlock(wood.planks().get())
-                    .slab(wood.slab().get())
-                    .fence(wood.fence().get())
-                    .fenceGate(wood.fenceGate().get());
-        }
     }
 
     // These are simple models that can be data generated and have no custom json from blockbench
