@@ -93,6 +93,7 @@ neoForge {
                 client()
                 def directory = file(".tmp/world-playtests/${playtestId}/${playtestScenario}")
                 gameDirectory = directory
+                jvmArgument '-Xmx1G'
                 programArguments.addAll '--width', '960', '--height', '540', '--quickPlaySingleplayer', 'playtest'
                 systemProperty 'florafauna.playtest.directory', directory.absolutePath
                 systemProperty 'florafauna.playtest.scenario', playtestScenario
