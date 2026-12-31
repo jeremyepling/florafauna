@@ -58,7 +58,7 @@ GitHub Actions generates data and packages all ten targets on pushes and pull re
 
 ## Integrate and report
 
-Commit scoped changes on the assigned feature branch and report its commit, observable behavior, checks and any remaining manual verification. Push each completed feature branch to the verified Jeremy-owned remote after its checks and verify the remote contains the completed commit. Coordinate one publishing owner per branch and follow the shared GitHub publishing rules in `C:/code/minecraft/AGENTS.md` on this PC. When features need to run together, merge their tested commits on a local integration branch, resolve shared registrations, and verify the combined code. For publication to `main`, use the checkout that owns `main`, reconcile with the remote and push the verified history with a normal Git push.
+Commit scoped changes on the assigned feature branch and report its commit, observable behavior, checks and any remaining manual verification. Publishing a separate feature branch is optional. Coordinate one publishing owner per branch and follow the shared GitHub publishing rules in `C:/code/minecraft/AGENTS.md` on this PC. When features need to run together, merge their tested commits on a local integration branch, resolve shared registrations, and verify the combined code. For publication to `main`, use the checkout that owns `main`, reconcile with the remote, push the verified history with a normal Git push and verify the remote commit.
 
 ## Shared Minecraft Toolkit
 
