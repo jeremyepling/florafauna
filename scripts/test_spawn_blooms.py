@@ -59,7 +59,7 @@ def configure_world(directory: Path, terrain: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", choices=TARGETS, default="26.3-neoforge")
+    parser.add_argument("--target", choices=TARGETS, default="1.21.1-neoforge")
     parser.add_argument("--terrain", choices=("grass", "ocean"), default="grass")
     parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
