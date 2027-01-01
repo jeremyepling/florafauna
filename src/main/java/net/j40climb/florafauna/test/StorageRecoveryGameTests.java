@@ -916,8 +916,6 @@ final class StorageRecoveryGameTests {
             hardLanding(h, player, landing, false, "first landing after delayed upward dash takeoff");
             hardLanding(h, player, landing, true, "second landing after delayed takeoff");
 
-            horizontalDashOffLedge(h, player, landing);
-
             player.setPos(landing);
             player.setOnGround(true);
             player.setXRot(0.0F);
@@ -928,27 +926,49 @@ final class StorageRecoveryGameTests {
 
             // Earlier damaging falls can unlock Feather Falling and mask the blocked-dash result.
             AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(true));
+            player.setOnGround(true);
+            player.setDeltaMovement(Vec3.ZERO);
             player.setXRot(-90.0F);
             DashPayload.dash(player);
+            require(h, player.onGround() && player.getDeltaMovement().y > 0,
+                    "Blocked takeoff fixture needs an accepted upward dash");
             // Replay the grounded reports from an upward dash blocked before takeoff.
             replayGroundedMovementTicks(player, 21);
             hardLanding(h, player, landing, true, "unrelated fall after a blocked upward dash");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
         }
+        // Use a fresh actor so prior damage, unlocks and impulses cannot influence the ledge.
+        var runner = connectSurvivalPlayer(h);
+        try {
+            AttachmentAccess.set(runner, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(true));
+            horizontalDashOffLedge(h, runner, landing);
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(runner);
+        }
+        LogUtils.getLogger().info("dash_safe_landing passed delayed, blocked and horizontal ledge landings");
         h.succeed();
     }
 
     private static void horizontalDashOffLedge(GameTestHelper h, ServerPlayer player, Vec3 landing) {
         Vec3 launch = Vec3.atBottomCenterOf(h.absolutePos(CENTER.north(3)).above(10));
         Vec3 direction = landing.add(0, 9, 0).subtract(launch).normalize();
+        float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
         player.setPos(launch);
+        player.setDeltaMovement(Vec3.ZERO);
         player.setOnGround(true);
+        // The server has accepted a turn, but Player.aiStep has not copied it to the head yet.
+        player.setYHeadRot(yaw + 45.0F);
         player.setXRot(0.0F);
-        player.setYRot((float) Math.toDegrees(Math.atan2(-direction.x, direction.z)));
+        player.setYRot(yaw);
+        require(h, player.onGround() && player.getHealth() == 20 && player.getYHeadRot() == yaw + 45.0F,
+                "Ledge fixture needs a healthy grounded player with a pending head turn");
         DashPayload.dash(player);
-        require(h, player.onGround() && player.getDeltaMovement().dot(direction) > 0,
-                "Ledge fixture needs a grounded dash aimed toward the edge");
+        double projected = player.getDeltaMovement().dot(direction);
+        LogUtils.getLogger().info("dash_safe_landing yaw={} head={} grounded={} impulse={} projected={}",
+                player.getYRot(), player.getYHeadRot(), player.onGround(), player.getDeltaMovement(), projected);
+        require(h, player.onGround() && projected > 2.99,
+                "Grounded dash must follow the accepted turn toward the edge, projected impulse=" + projected);
 
         // Replay accepted movement samples on the ledge as the dash impulse arrives and decays.
         replayGroundedMovementTicks(player, 3);
@@ -960,8 +980,17 @@ final class StorageRecoveryGameTests {
         player.tickCount++;
         replayDashMovement(player, direction.scale(0.1), false);
         SymbioteAbilityEvents.onPlayerTick(player);
-        player.tickCount++;
-        hardLanding(h, player, landing, false, "first landing after a horizontal dash off a ledge");
+        require(h, !player.onGround() && player.position().distanceToSqr(landing.add(0, 9, 0)) < 1.0e-6,
+                "Dash must carry the player beyond the ledge before descent");
+        // The next tick is the last coast tick. Descend from the actual position without resetting the player.
+        for (int height = 8; height >= 0; height--) {
+            player.tickCount++;
+            replayDashMovement(player, new Vec3(0, -1, 0), height == 0);
+            SymbioteAbilityEvents.onPlayerTick(player);
+        }
+        require(h, player.onGround() && player.getHealth() == 20,
+                "First landing after a horizontal dash off a ledge: health was " + player.getHealth()
+                        + ", tick=" + player.tickCount + ", grounded=" + player.onGround());
         hardLanding(h, player, landing, true, "second landing after a horizontal dash off a ledge");
     }
 
