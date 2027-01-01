@@ -23,6 +23,7 @@ import net.j40climb.florafauna.common.block.mininganchor.Tier1MiningAnchorBlockE
 import net.j40climb.florafauna.common.block.mininganchor.pod.Tier2PodBlockEntity;
 import net.j40climb.florafauna.common.block.vacuum.ClaimedItemData;
 import net.j40climb.florafauna.common.symbiote.abilities.DashPayload;
+import net.j40climb.florafauna.common.symbiote.abilities.SymbioteAbilityEvents;
 import net.j40climb.florafauna.common.symbiote.data.PlayerSymbioteData;
 import net.j40climb.florafauna.common.symbiote.data.SymbioteState;
 import net.j40climb.florafauna.common.symbiote.observation.ChaosSuppressor;
@@ -903,11 +904,16 @@ final class StorageRecoveryGameTests {
             hardLanding(h, player, landing, true, "rejected dash");
 
             AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(true));
+            player.setPos(landing);
+            player.setOnGround(true);
+            player.setXRot(-90.0F);
             DashPayload.dash(player);
-            // An accepted movement packet can still report grounded just before takeoff.
-            player.setOnGroundWithMovement(true, false, Vec3.ZERO);
-            player.doCheckFallDamage(0, 0, 0, true);
+            require(h, player.onGround() && player.getDeltaMovement().y > 0,
+                    "Delayed takeoff fixture needs an upward dash accepted on the floor");
+            // Grounded movement can keep arriving while the dash impulse is in transit.
+            replayGroundedMovementTicks(player, 3);
             var takeoff = new Vec3(0, 1, 0);
+            player.setPos(landing.add(takeoff));
             //? if >1.21.1 {
             player.setOnGroundWithMovement(false, false, takeoff);
             //?} else {
@@ -918,25 +924,29 @@ final class StorageRecoveryGameTests {
             *///?} else {
             player.doCheckFallDamage(0, 1, 0, false);
             //?}
-            hardLanding(h, player, landing, false, "grounded sample before takeoff");
+            hardLanding(h, player, landing, false, "first landing after delayed upward dash takeoff");
             hardLanding(h, player, landing, true, "second landing after delayed takeoff");
 
             player.setOnGround(true);
+            player.setXRot(0.0F);
             DashPayload.dash(player);
             // Remain on the floor after a level dash, then start an unrelated fall.
-            player.setOnGroundWithMovement(true, false, Vec3.ZERO);
-            player.doCheckFallDamage(0, 0, 0, true);
-            // An embedded player is outside the world's entity tick loop, which normally advances tickCount.
-            for (int i = 0; i < 2; i++) {
-                player.tickCount++;
-                player.setOnGround(true);
-                net.j40climb.florafauna.common.symbiote.abilities.SymbioteAbilityEvents.onPlayerTick(player);
-            }
+            replayGroundedMovementTicks(player, 2);
             hardLanding(h, player, landing, true, "grounded dash that never left the floor");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
         }
         h.succeed();
+    }
+
+    private static void replayGroundedMovementTicks(ServerPlayer player, int ticks) {
+        // An embedded player is outside the world's entity tick loop, which normally advances tickCount.
+        for (int i = 0; i < ticks; i++) {
+            player.tickCount++;
+            player.setOnGroundWithMovement(true, false, Vec3.ZERO);
+            player.doCheckFallDamage(0, 0, 0, true);
+            SymbioteAbilityEvents.onPlayerTick(player);
+        }
     }
 
     private static void hardLanding(GameTestHelper h, ServerPlayer player, Vec3 landing,
