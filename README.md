@@ -13,7 +13,7 @@ Break a **Resonant Bloom** and you’ll find two grains of pollen. Eat one. Use 
 
 ## Teach your symbiote how you move
 
-Once you bond, your symbiote can sense nearby blooms. Take it exploring. Jump your way through forests and plains and your symbiote learns to lift you higher. Keep sprint-jumping and you’ll unlock a dash that launches you in the direction you’re looking and cushions the landing. If you’re still figuring out that first leap, rest in the chamber for a hint.
+Once you bond, your symbiote can sense nearby blooms. Take it exploring. Jump your way through forests and plains and your symbiote learns to lift you higher. Keep sprint-jumping and you’ll unlock a dash that launches you in the direction you’re looking. You take no fall damage when you land from that dash. If you’re still figuring out that first leap, rest in the chamber for a hint.
 
 ## Grow a working base
 

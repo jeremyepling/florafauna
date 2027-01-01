@@ -912,39 +912,74 @@ final class StorageRecoveryGameTests {
                     "Delayed takeoff fixture needs an upward dash accepted on the floor");
             // Grounded movement can keep arriving while the dash impulse is in transit.
             replayGroundedMovementTicks(player, 3);
-            var takeoff = new Vec3(0, 1, 0);
-            player.setPos(landing.add(takeoff));
-            //? if >1.21.1 {
-            player.setOnGroundWithMovement(false, false, takeoff);
-            //?} else {
-            /*player.setOnGroundWithMovement(false, takeoff);
-            *///?}
-            //? if >=26.4 {
-            /*player.updateFallDistanceAndCheckFallDamageForClientControlledEntity(takeoff, false);
-            *///?} else {
-            player.doCheckFallDamage(0, 1, 0, false);
-            //?}
+            replayDashMovement(player, new Vec3(0, 1, 0), false);
             hardLanding(h, player, landing, false, "first landing after delayed upward dash takeoff");
             hardLanding(h, player, landing, true, "second landing after delayed takeoff");
 
+            horizontalDashOffLedge(h, player, landing);
+
+            player.setPos(landing);
             player.setOnGround(true);
             player.setXRot(0.0F);
             DashPayload.dash(player);
             // Remain on the floor after a level dash, then start an unrelated fall.
             replayGroundedMovementTicks(player, 2);
             hardLanding(h, player, landing, true, "grounded dash that never left the floor");
+
+            // Earlier damaging falls can unlock Feather Falling and mask the blocked-dash result.
+            AttachmentAccess.set(player, FloraFaunaRegistry.PLAYER_SYMBIOTE_DATA, bonded.withDash(true));
+            player.setXRot(-90.0F);
+            DashPayload.dash(player);
+            // Replay the grounded reports from an upward dash blocked before takeoff.
+            replayGroundedMovementTicks(player, 21);
+            hardLanding(h, player, landing, true, "unrelated fall after a blocked upward dash");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(player);
         }
         h.succeed();
     }
 
+    private static void horizontalDashOffLedge(GameTestHelper h, ServerPlayer player, Vec3 landing) {
+        Vec3 launch = Vec3.atBottomCenterOf(h.absolutePos(CENTER.north(3)).above(10));
+        Vec3 direction = landing.add(0, 9, 0).subtract(launch).normalize();
+        player.setPos(launch);
+        player.setOnGround(true);
+        player.setXRot(0.0F);
+        player.setYRot((float) Math.toDegrees(Math.atan2(-direction.x, direction.z)));
+        DashPayload.dash(player);
+        require(h, player.onGround() && player.getDeltaMovement().dot(direction) > 0,
+                "Ledge fixture needs a grounded dash aimed toward the edge");
+
+        // Replay accepted movement samples on the ledge as the dash impulse arrives and decays.
+        replayGroundedMovementTicks(player, 3);
+        for (double distance : new double[]{1.5, 0.8, 0.4, 0.2}) {
+            player.tickCount++;
+            replayDashMovement(player, direction.scale(distance), true);
+            SymbioteAbilityEvents.onPlayerTick(player);
+        }
+        player.tickCount++;
+        replayDashMovement(player, direction.scale(0.1), false);
+        SymbioteAbilityEvents.onPlayerTick(player);
+        player.tickCount++;
+        hardLanding(h, player, landing, false, "first landing after a horizontal dash off a ledge");
+        hardLanding(h, player, landing, true, "second landing after a horizontal dash off a ledge");
+    }
+
+    private static void replayDashMovement(ServerPlayer player, Vec3 movement, boolean grounded) {
+        player.setPos(player.position().add(movement));
+        player.setOnGroundWithMovement(grounded, false, movement);
+        //? if >=26.4 {
+        /*player.updateFallDistanceAndCheckFallDamageForClientControlledEntity(movement, grounded);
+        *///?} else {
+        player.doCheckFallDamage(movement.x, movement.y, movement.z, grounded);
+        //?}
+    }
+
     private static void replayGroundedMovementTicks(ServerPlayer player, int ticks) {
         // An embedded player is outside the world's entity tick loop, which normally advances tickCount.
         for (int i = 0; i < ticks; i++) {
             player.tickCount++;
-            player.setOnGroundWithMovement(true, false, Vec3.ZERO);
-            player.doCheckFallDamage(0, 0, 0, true);
+            replayDashMovement(player, Vec3.ZERO, true);
             SymbioteAbilityEvents.onPlayerTick(player);
         }
     }
