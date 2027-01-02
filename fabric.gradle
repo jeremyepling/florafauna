@@ -136,8 +136,14 @@ loom {
             source fabricGameTests
             runDir 'run/gameTestServer'
             vmArg '-Dfabric-api.gametest=true'
-            if (remappedGame) vmArg "-Dflorafauna.gametest.filter=${providers.gradleProperty('gameTestFilter').getOrElse('florafauna:*')}"
-            vmArg "-Dfabric-api.gametest.filter=${providers.gradleProperty('gameTestFilter').getOrElse('florafauna:*')}"
+            def selector = providers.gradleProperty('gameTestFilter').getOrElse('florafauna:*')
+            if (remappedGame) {
+                vmArg "-Dflorafauna.gametest.filter=${selector}"
+                companionNames.each { companion ->
+                    vmArg "-D${gradle.ext.companionIds[companion]}.gameTestFilter=${selector}"
+                }
+            }
+            vmArg "-Dfabric-api.gametest.filter=${selector}"
             vmArg "-Dfabric-api.gametest.report-file=${file('build/test-results/gametest.xml')}"
         }
         if (playtestId != null) {

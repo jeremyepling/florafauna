@@ -47,7 +47,7 @@ FloraFauna, Hammer, Frenchies and [Block & Brush](https://github.com/jeremyeplin
 
 Use `florafauna/main`, `hammer/main`, `builders-workshop/main` and `frenchies/main` in the grouped workspace, or place the four repositories side by side with Block & Brush cloned as `block-and-brush`. Gradle selects the companion subproject matching the core task's Minecraft version and loader. For older NeoForge-only companion checkouts, the grouped layout also supports `hammer/26.3` and `frenchies/26.3`.
 
-Select `none` (the default), `hammer`, `frenchies`, `builders-workshop` or `all` with `-PdevMods`. Gradle builds the selected local companions and adds their jars to the run. On a fresh checkout, generate the core data for each target you plan to use.
+Select `none` (the default), `hammer`, `frenchies`, `builders-workshop` or `all` with `-PdevMods`. Gradle builds the selected local companions and adds their jars to the run. Combined development runs use the companions’ local GameTest JARs. Use `-PgameTestFilter=hammer:mining_mode_initial_state` with `-PdevMods=all` and `:1.21.1-neoforge:runGameTestServer` to check that exactly one Hammer test runs. Distribution JARs and `assembleDevMods` exclude the test classes. On a fresh checkout, generate the core data for each target you plan to use.
 
 ```powershell
 .\gradlew.bat :26.1.2-neoforge:runData

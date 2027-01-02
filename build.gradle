@@ -182,6 +182,10 @@ neoForge {
                 }
                 if (minecraft_version == '1.21.1') {
                     systemProperty 'florafauna.gametest.filter', selector
+                    // Legacy generators filter before the game assembles its test list.
+                    companionNames.each { companion ->
+                        systemProperty "${gradle.ext.companionIds[companion]}.gameTestFilter", selector
+                    }
                 } else {
                     programArguments.addAll '--tests', selector
                 }
