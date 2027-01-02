@@ -78,9 +78,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 //? if neoforge {
-import net.neoforged.bus.api.IEventBus;
-//?}
-//? if neoforge {
 import net.neoforged.neoforge.common.util.FakePlayer;
 //?}
 //? if neoforge {
@@ -95,25 +92,10 @@ import java.util.UUID;
 /**
  * GameTests for the Symbiote Dream + Commentary System.
  * Tests run automatically via `./gradlew gameTestServer` or in-game with `/test runall`.
- *
- * Register this from the main mod class by calling:
- * FloraFaunaGameTests.register(modEventBus);
  */
 public class FloraFaunaGameTests {
 
-    /**
-     * Register the game test event listener on the mod event bus.
-     * Call this from the main mod constructor.
-     */
-    //? if neoforge {
-    public static void register(IEventBus modEventBus) {
-        //? if >1.21.1 {
-        modEventBus.addListener(FloraFaunaGameTests::registerTests);
-        //?} else {
-        /*modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(LegacyGameTests.class));
-        *///?}
-    }
-    //?} else if >1.21.1 {
+    //? if fabric && >1.21.1 {
     /*public static void registerFabric() {
         net.j40climb.florafauna.test.fabric.RegisterGameTestsEvent.initialize(FloraFaunaGameTests::registerTests);
     }
@@ -123,7 +105,7 @@ public class FloraFaunaGameTests {
     static final Identifier SMALL_TEST_ROOM = Identifier.fromNamespaceAndPath(FloraFauna.MOD_ID, "test_silk_garden");
 
     //? if >1.21.1 {
-    private static void registerTests(RegisterGameTestsEvent event) {
+    static void registerTests(RegisterGameTestsEvent event) {
         // Keep the loader's XML reporter for dedicated GameTest runs.
         //? if neoforge {
         if (!Boolean.getBoolean("florafauna.gameTestXmlReport")) {

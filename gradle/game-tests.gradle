@@ -1,0 +1,5 @@
+// GameTests compile beside the mod for package access and Stonecutter's loader adapters.
+// Keep the development classpath intact. Loom remaps this same production jar.
+tasks.named('jar', Jar) {
+    exclude 'net/j40climb/florafauna/test/**'
+}

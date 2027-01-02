@@ -54,6 +54,7 @@ targets = (targets + targets.findAll { it.endsWith('-fabric') }.collect { it.rep
 // companions into targets for which this invocation installed substitutions.
 gradle.ext.devCompanionTargets = targets
 gradle.ext.devCompanions = selected
+gradle.ext.gameTestCompanions = [] as Set
 // A grouped workspace uses <mod>/main and <mod>/worktrees/<feature>.
 def modHome = rootDir.parentFile.name == 'worktrees' ? rootDir.parentFile.parentFile : rootDir.parentFile
 def builds = [:]
@@ -89,6 +90,8 @@ targets.each { target ->
         if (props.mod_id != gradle.ext.companionIds[companion] || props.minecraft_version != mcVersion) {
             throw new GradleException("Expected ${companion} for Minecraft ${mcVersion} at ${dir}, found ${props.mod_id} for ${props.minecraft_version}.")
         }
+        // Older standalone checkouts include their GameTests in the regular jar.
+        if (new File(dir, 'gradle/game-tests.gradle').isFile()) gradle.ext.gameTestCompanions.add(companion)
         def build = builds.computeIfAbsent(dir.canonicalFile) {
             [name: targetMetadata.isFile() ? "dev-${companion}" : "dev-${companion}-${mcVersion}", modules: [:]]
         }

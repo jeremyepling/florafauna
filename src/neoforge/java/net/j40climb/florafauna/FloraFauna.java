@@ -5,7 +5,6 @@ import net.j40climb.florafauna.common.datagen.FloraFaunaDataGenerators;
 import net.j40climb.florafauna.setup.ClientSetup;
 import net.j40climb.florafauna.setup.FloraFaunaRegistry;
 import net.j40climb.florafauna.setup.FloraFaunaSetup;
-import net.j40climb.florafauna.test.FloraFaunaGameTests;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -58,12 +57,6 @@ public class FloraFauna {
 
         // Register ourselves for server events
         NeoForge.EVENT_BUS.register(this);
-
-        // Register game tests only when gametest namespace is enabled
-        String enabledNamespaces = System.getProperty("neoforge.enabledGameTestNamespaces", "");
-        if (enabledNamespaces.contains(MOD_ID)) {
-            FloraFaunaGameTests.register(modEventBus);
-        }
     }
 
     @SubscribeEvent

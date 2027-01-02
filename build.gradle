@@ -279,6 +279,7 @@ tasks.named('processResources') {
 // a dependency that will be present for runtime testing but that is
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
+    companionDistribution { canBeConsumed = false }
     runtimeClasspath.extendsFrom localRuntime
 }
 
@@ -288,7 +289,12 @@ tasks.named('test') {
 
 dependencies {
     companionNames.each { companion ->
-        localRuntime("net.j40climb.dev:${companion}-${project.name}:local") { transitive = false }
+        def module = "net.j40climb.dev:${companion}-${project.name}:local"
+        companionDistribution(module) { transitive = false }
+        localRuntime(module) {
+            transitive = false
+            if (companion in gradle.ext.gameTestCompanions) targetConfiguration = 'gameTestElements'
+        }
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -320,7 +326,7 @@ tasks.register('assembleDevMods', Sync) {
     group = 'build'
     description = 'Collect the FloraFauna jar and the selected companion jars for this Minecraft version.'
     from(tasks.named('jar'))
-    from(configurations.localRuntime)
+    from(configurations.companionDistribution)
     into(layout.buildDirectory.dir("dev-mods/${minecraft_version}"))
 }
 

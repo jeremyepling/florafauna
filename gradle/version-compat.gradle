@@ -235,3 +235,5 @@ if (project.minecraft_version == '1.21.1') {
         }
     }
 }
+
+apply from: rootProject.file('gradle/game-tests.gradle')

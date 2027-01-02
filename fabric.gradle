@@ -113,7 +113,8 @@ dependencies {
         // Loom's dev runtime uses Mojang names. The distribution uses intermediary names.
         localRuntime(module) {
             transitive = false
-            if (remappedGame) targetConfiguration = 'namedElements'
+            if (companion in gradle.ext.gameTestCompanions) targetConfiguration = 'gameTestElements'
+            else if (remappedGame) targetConfiguration = 'namedElements'
         }
     }
 }
@@ -272,7 +273,8 @@ publishing {
 }
 
 tasks.named('processFabricGameTestResources') {
-    def entrypoints = remappedGame ? '"entrypoints": {"fabric-gametest": ["net.j40climb.florafauna.test.LegacyGameTests"]},' : ''
+    def entrypoints = remappedGame ? '"entrypoints": {"fabric-gametest": ["net.j40climb.florafauna.test.LegacyGameTests"]},' :
+            '"entrypoints": {"main": ["net.j40climb.florafauna.test.FloraFaunaGameTests::registerFabric"]},'
     if (remappedGame) {
         filesMatching('florafauna.gametest.mixins.json') { filter { it.replace('JAVA_25', 'JAVA_21') } }
     }
